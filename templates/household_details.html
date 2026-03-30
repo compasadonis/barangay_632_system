@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-primary mb-1">Household Details</h3>
+            <p class="text-muted mb-0">Household Number: <strong>{{ household.household_no }}</strong></p>
+        </div>
+        <a href="{{ url_for('households_dashboard') }}" class="btn btn-secondary">Back</a>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 h-100" style="border-radius:18px;">
+                <div class="card-body">
+                    <h5 class="mb-3">Household Information</h5>
+                    <p><strong>Household Name:</strong> {{ household.household_name }}</p>
+                    <p><strong>Address:</strong> {{ household.address or '—' }}</p>
+                    <p><strong>Date Registered:</strong> {{ household.created_at.strftime('%Y-%m-%d') if household.created_at else '—' }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 h-100" style="border-radius:18px;">
+                <div class="card-body">
+                    <h5 class="mb-3">Household Summary</h5>
+                    <p><strong>Total Members:</strong> {{ residents|length }}</p>
+                    <p><strong>Total Transactions:</strong> {{ transactions|length }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4" style="border-radius:18px;">
+        <div class="card-header bg-white border-0 pt-3">
+            <h5 class="mb-0">Family Members</h5>
+        </div>
+        <div class="card-body">
+            {% if residents %}
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Full Name</th>
+                            <th>Relationship</th>
+                            <th>Gender</th>
+                            <th>Phone Number</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for resident in residents %}
+                        <tr>
+                            <td>
+                                {{ resident.full_name }}
+                                {% if resident.is_household_head %}
+                                    <span class="badge bg-primary ms-2">Head</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ resident.relationship_to_head or '—' }}</td>
+                            <td>{{ resident.gender or '—' }}</td>
+                            <td>{{ resident.phone_number or '—' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info mb-0">No residents found in this household.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0" style="border-radius:18px;">
+        <div class="card-header bg-white border-0 pt-3">
+            <h5 class="mb-0">Family Transaction History</h5>
+        </div>
+        <div class="card-body">
+            {% if transactions %}
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Date</th>
+                            <th>Resident Name</th>
+                            <th>Document Type</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in transactions %}
+                        <tr>
+                            <td>{{ tx.date or '—' }}</td>
+                            <td>{{ tx.resident_name }}</td>
+                            <td>{{ tx.doc_type }}</td>
+                            <td>{{ tx.status or 'Issued' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info mb-0">No household transactions found.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}

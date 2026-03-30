@@ -1,0 +1,16 @@
+{% extends 'record_template.html' %}
+{% set title = 'First Time Job Seeker' %}
+{% set route_name = 'firstjob' %}
+{% set fields = [
+    {'name':'first_name','placeholder':'First Name','type':'text','col':'col-md-3','required':True},
+    {'name':'middle_name','placeholder':'Middle Name','type':'text','col':'col-md-3'},
+    {'name':'last_name','placeholder':'Last Name','type':'text','col':'col-md-3','required':True},
+    {'name':'suffix','placeholder':'Suffix','type':'text','col':'col-md-3'},
+    {'name':'gender','placeholder':'Gender','type':'select','col':'col-md-2','options':['Male','Female','Other']},
+    {'name':'address','placeholder':'Address','type':'text','col':'col-md-4','required':True},
+    {'name':'date_of_birth','placeholder':'Date of Birth','type':'date','col':'col-md-3'},
+    {'name':'length_of_residency','placeholder':'Length of Residency (Years)','type':'number','col':'col-md-3'},
+    {'name':'relationship_to_head','placeholder':'Relationship to Head','type':'select','options':['Head','Spouse','Son','Daughter','Father','Mother','Brother','Sister','Relative','Other'],'col':'col-md-3'},
+    {'name':'date_issued','placeholder':'Date Issued','type':'date','col':'col-md-3'}
+] %}
+{% set q = request.args.get('q','') %}

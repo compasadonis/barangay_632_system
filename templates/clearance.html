@@ -1,0 +1,19 @@
+{% extends 'record_template.html' %}
+{% set title = 'Barangay Clearance' %}
+{% set route_name = 'clearance' %}
+{% set fields = [
+    {'name':'first_name','placeholder':'First Name','type':'text','col':'col-md-3','required':True},
+    {'name':'middle_name','placeholder':'Middle Name','type':'text','col':'col-md-3'},
+    {'name':'last_name','placeholder':'Last Name','type':'text','col':'col-md-3','required':True},
+    {'name':'suffix','placeholder':'Suffix','type':'text','col':'col-md-3'},
+    {'name':'gender','placeholder':'Gender','type':'select','col':'col-md-2','options':['Male','Female','Other'],'required':True},
+    {'name':'phone_number','placeholder':'Phone Number','type':'text','col':'col-md-3'},
+    {'name':'address','placeholder':'Address','type':'text','col':'col-md-4','required':True},
+    {'name':'birthday','placeholder':'Birthday','type':'date','col':'col-md-3'},
+    {'name':'birthplace','placeholder':'Birthplace','type':'text','col':'col-md-3'},
+    {'name':'civil_status','placeholder':'Civil Status','type':'select','col':'col-md-3','options':['Single','Married','Widowed','Separated','Divorced']},
+    {'name':'relationship_to_head','placeholder':'Relationship to Head','type':'select','options':['Head','Spouse','Son','Daughter','Father','Mother','Brother','Sister','Relative','Other'],'col':'col-md-3'},
+    {'name':'date_issued','placeholder':'Date Issued','type':'date','col':'col-md-3','required':True},
+    {'name':'purpose','placeholder':'Purpose','type':'text','col':'col-md-6'}
+] %}
+{% set q = request.args.get('q','') %}

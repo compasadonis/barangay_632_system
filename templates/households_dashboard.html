@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold text-primary mb-0">Household Dashboard</h3>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 p-3" style="border-radius: 18px;">
+                <h6 class="text-muted mb-1">Total Households</h6>
+                <h2 class="fw-bold mb-0">{{ total_households }}</h2>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 p-3" style="border-radius: 18px;">
+                <h6 class="text-muted mb-1">Total Residents</h6>
+                <h2 class="fw-bold mb-0">{{ total_members }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4" style="border-radius: 18px;">
+        <div class="card-body">
+            <form method="GET">
+                <div class="row g-2">
+                    <div class="col-md-10">
+                        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by household number, household name, or address">
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-primary w-100">Search</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0" style="border-radius: 18px;">
+        <div class="card-header bg-white border-0 pt-3">
+            <h5 class="mb-0">Household List</h5>
+        </div>
+        <div class="card-body">
+            {% if households %}
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Household No.</th>
+                            <th>Head of Household</th>
+                            <th>Address</th>
+                            <th>Total Members</th>
+                            <th>Total Transactions</th>
+                            <th>Date Registered</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for hh in households %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('household_details', household_id=hh.id) }}" class="fw-bold text-decoration-none">
+                                    {{ hh.household_no }}
+                                </a>
+                            </td>
+                            <td>{{ hh.head_name }}</td>
+                            <td>{{ hh.address }}</td>
+                            <td>{{ hh.member_count }}</td>
+                            <td>{{ hh.transaction_count }}</td>
+                            <td>{{ hh.created_at or '—' }}</td>
+                            <td>
+                                <a href="{{ url_for('household_details', household_id=hh.id) }}" class="btn btn-sm btn-primary">View</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info mb-0">No household records found.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}
