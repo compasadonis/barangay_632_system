@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+    .archive-title{font-family:'Sora',sans-serif;font-size:26px;font-weight:700;color:#0a1a3a}.archive-title span{color:#1a4fd6}.archive-card{border:0;border-radius:16px;box-shadow:0 3px 14px rgba(10,26,58,.06);overflow:hidden}.archive-table thead th{background:#0a1a3a!important;color:#fff;font-size:12px;white-space:nowrap}.archive-table td{font-size:13px;vertical-align:middle}.archive-badge{display:inline-block;border-radius:999px;padding:5px 10px;background:#eef3ff;color:#1a4fd6;font-weight:600}.modal-content{border:0;border-radius:18px}
+</style>
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+    <div><h3 class="archive-title mb-1">Archive <span>Dashboard</span></h3><p class="text-muted small mb-0">Archived data remains stored until an administrator permanently deletes it.</p></div>
+    <a href="{{ url_for('system_settings') }}" class="btn btn-secondary">Back to Settings</a>
+</div>
+
+<div class="card archive-card mb-3"><div class="card-body"><form method="GET" class="row g-2">
+    <div class="col-md-7"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search record, ID, module, or archived by"></div>
+    <div class="col-md-3"><select name="module" class="form-select"><option value="">All Modules</option>{% for key, item in archive_modules.items() %}<option value="{{ key }}" {% if module_filter == key %}selected{% endif %}>{{ item[1] }}</option>{% endfor %}</select></div>
+    <div class="col-md-2 d-grid"><button class="btn btn-primary">Apply Filter</button></div>
+</form></div></div>
+
+<div class="card archive-card"><div class="table-responsive"><table class="table table-hover archive-table mb-0">
+    <thead><tr><th>Module</th><th>Record ID</th><th>Record</th><th>Archived By</th><th>Date & Time</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for row in archived_records %}
+    <tr>
+        <td><span class="archive-badge">{{ row.module }}</span></td><td>{{ row.id }}</td><td><strong>{{ row.record_name }}</strong></td><td>{{ row.archived_by }}</td><td>{{ row.archived_at.strftime('%b %d, %Y %I:%M %p') if row.archived_at else '—' }}</td>
+        <td><div class="d-flex gap-1 flex-wrap">
+            <form method="POST" action="{{ url_for('restore_archived_record', rtype=row.rtype, id=row.id) }}"><button class="btn btn-success btn-sm" onclick="return confirm('Restore this record?')"><i class="ti ti-restore"></i> Restore</button></form>
+            <button class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteArchive{{ row.rtype }}{{ row.id }}"><i class="ti ti-trash"></i> Permanent Delete</button>
+        </div></td>
+    </tr>
+    {% else %}<tr><td colspan="6" class="text-center text-muted py-5">No archived records found.</td></tr>{% endfor %}
+    </tbody>
+</table></div></div>
+
+{% for row in archived_records %}
+<div class="modal fade" id="deleteArchive{{ row.rtype }}{{ row.id }}" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><form method="POST" class="modal-content" action="{{ url_for('permanently_delete_archived_record', rtype=row.rtype, id=row.id) }}">
+    <div class="modal-header"><h5 class="modal-title text-danger">Permanently Delete Record</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><p>This permanently deletes <strong>{{ row.record_name }}</strong>. It cannot be restored.</p><label class="form-label">Administrator Password</label><input type="password" name="admin_password" class="form-control" autocomplete="current-password" required></div>
+    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger">Permanently Delete</button></div>
+</form></div></div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ document_title }} - {{ record.full_name or record.name }}</title>
+<style>
+*{box-sizing:border-box}
+@page{size:A4 {{ certificate_template.document_layout or 'portrait' }};margin:0}
+:root{--primary:{{ certificate_template.primary_color or '#0e2f8a' }};--accent:{{ certificate_template.accent_color or '#d3aa4f' }}}
+body{margin:0;background:#edf1f8;font-family:'{{ certificate_template.font_family or 'Arial' }}',Arial,sans-serif;color:#101828}
+.toolbar{display:flex;justify-content:center;gap:10px;padding:12px;background:var(--primary)}.toolbar a,.toolbar button{border:0;border-radius:999px;padding:10px 20px;font-weight:700;cursor:pointer;text-decoration:none}.toolbar button{background:#fff;color:var(--primary)}.toolbar a{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4)}
+.certificate{position:relative;width:{% if certificate_template.document_layout=='landscape' %}297mm{% else %}210mm{% endif %};min-height:{% if certificate_template.document_layout=='landscape' %}210mm{% else %}297mm{% endif %};margin:16px auto;background:#fff;padding:{{ certificate_template.margin_top }}mm {{ certificate_template.margin_right }}mm {{ certificate_template.margin_bottom }}mm {{ certificate_template.margin_left }}mm;overflow:hidden;box-shadow:0 8px 30px rgba(15,35,80,.14);font-size:{{ certificate_template.font_size }}px;line-height:{{ certificate_template.line_spacing }};-webkit-print-color-adjust:exact;print-color-adjust:exact;{% if certificate_template.border_style != 'none' %}border:6px {{ certificate_template.border_style }} var(--primary);{% endif %}}
+.watermark-text{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-35deg);font-size:54px;font-weight:800;letter-spacing:6px;color:color-mix(in srgb,var(--primary) 7%,transparent);white-space:nowrap;z-index:0}.watermark-image{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:42%;height:42%;object-fit:contain;opacity:.055;z-index:0}
+.content{position:relative;z-index:1;min-height:{% if certificate_template.document_layout=='landscape' %}150mm{% else %}235mm{% endif %};display:flex;flex-direction:column}.header{display:grid;grid-template-columns:85px 1fr 85px;align-items:center;text-align:center;border-bottom:3px double var(--accent);padding-bottom:14px}.logo{width:74px;height:74px;object-fit:contain;margin:auto}.header-text{white-space:pre-line;font-weight:700;line-height:1.3}.title{text-align:center;color:var(--primary);font-family:Georgia,serif;font-size:1.9em;font-weight:800;letter-spacing:1px;margin:34px 0 26px;text-transform:uppercase}.title:after{content:'';display:block;width:145px;height:2px;background:var(--accent);margin:9px auto}.body p{text-align:justify;margin:0 0 1.15em;white-space:pre-line}.body p:first-child{font-weight:700}.details{margin:18px 0 0;width:100%;border-collapse:collapse}.details td{padding:6px 8px;border-bottom:1px solid #e3e8f1}.details td:first-child{width:34%;font-weight:600;color:#475467}.signature-area{margin:38px 0 12px;display:flex;justify-content:flex-end;text-align:center}.signature-box{min-width:250px}.signature-image{display:block;width:145px;height:58px;object-fit:contain;margin:0 auto -8px}.signature-line{border-top:1px solid #111;padding-top:5px;font-weight:800;text-transform:uppercase}.officials{white-space:pre-line;margin:10px 0 38px;font-size:.86em;color:#475467}.footer{margin-top:auto;border-top:1px solid var(--accent);padding-top:8px;text-align:center;color:#667085;font-size:.82em;white-space:pre-line}
+@media(max-width:900px){.certificate{width:100%;min-height:auto;margin:0;padding:28px}.header{grid-template-columns:60px 1fr 60px}.logo{width:52px;height:52px}}
+@media print{body{background:#fff}.toolbar{display:none}.certificate{margin:0;box-shadow:none;width:{% if certificate_template.document_layout=='landscape' %}297mm{% else %}210mm{% endif %};height:{% if certificate_template.document_layout=='landscape' %}210mm{% else %}297mm{% endif %};page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="toolbar"><a href="{{ url_for('view_' + rtype) }}">Back</a><button type="button" onclick="window.print()">Print Certificate</button></div>
+<main class="certificate">
+  {% if certificate_template.watermark_image %}<img class="watermark-image" src="{{ url_for('static', filename=certificate_template.watermark_image) }}" alt="">{% elif certificate_template.watermark_text %}<div class="watermark-text">{{ certificate_template.watermark_text }}</div>{% endif %}
+  <div class="content">
+    <header class="header">
+      <div>{% if certificate_template.barangay_logo %}<img class="logo" src="{{ url_for('static', filename=certificate_template.barangay_logo) }}" alt="Barangay logo">{% endif %}</div>
+      <div class="header-text">{{ certificate_template.header_text }}</div>
+      <div>{% if certificate_template.municipality_logo %}<img class="logo" src="{{ url_for('static', filename=certificate_template.municipality_logo) }}" alt="Municipality logo">{% endif %}</div>
+    </header>
+    <h1 class="title">{{ document_title }}</h1>
+    <section class="body">{% for paragraph in body_paragraphs %}<p>{{ paragraph }}</p>{% endfor %}</section>
+    <table class="details">
+      <tr><td>Record ID</td><td>{{ record.id }}</td></tr>
+      {% if record.date_issued %}<tr><td>Date Issued</td><td>{{ record.date_issued.strftime('%B %d, %Y') }}</td></tr>{% endif %}
+      {% if record.valid_until %}<tr><td>Valid Until</td><td>{{ record.valid_until.strftime('%B %d, %Y') }}</td></tr>{% endif %}
+      {% if record.status %}<tr><td>Status</td><td>{{ record.status }}</td></tr>{% endif %}
+      {% if record.receipt_number %}<tr><td>Receipt Number</td><td>{{ record.receipt_number }}</td></tr>{% endif %}
+    </table>
+    <section class="signature-area"><div class="signature-box">{% if certificate_template.signature_image %}<img class="signature-image" src="{{ url_for('static', filename=certificate_template.signature_image) }}" alt="Authorized signature">{% endif %}<div class="signature-line">{{ certificate_template.captain_name or 'Barangay Captain' }}</div><div>Barangay Captain</div></div></section>
+    {% if certificate_template.officials_text %}<div class="officials"><strong>Barangay Officials</strong><br>{{ certificate_template.officials_text }}</div>{% endif %}
+    {% if certificate_template.footer_text %}<footer class="footer">{{ certificate_template.footer_text }}</footer>{% endif %}
+  </div>
+</main>
+{% if auto_print %}<script>window.addEventListener('load',()=>setTimeout(()=>window.print(),450));</script>{% endif %}
+</body>
+</html>

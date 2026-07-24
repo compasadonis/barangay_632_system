@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+.designer-title{font-family:'Sora',sans-serif;font-size:26px;font-weight:700;color:#0a1a3a}.designer-title span{color:#1a4fd6}.designer-grid{display:grid;grid-template-columns:minmax(380px,.95fr) minmax(500px,1.05fr);gap:20px;align-items:start}.designer-card{border:1px solid #e9ecef;border-radius:18px;padding:1.5rem;background:#fff}.section-label{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:#6c757d;font-weight:700;margin:22px 0 10px}.preview-shell{position:sticky;top:88px;background:#e9edf5;border-radius:18px;padding:18px}.id-preview-stack{display:grid;gap:18px;justify-content:center}.id-card-preview{--primary:#0e2f8a;--secondary:#1a4fd6;--accent:#d3aa4f;--front:#f5f8ff;--back:#f8faff;position:relative;width:min(100%,520px);aspect-ratio:85.6/54;border-radius:16px;overflow:hidden;border:2px solid var(--primary);box-shadow:0 6px 20px rgba(15,35,80,.18);font-size:clamp(7px,1.05vw,11px);font-family:Arial;background:var(--front)}
+.id-head{height:27%;background:linear-gradient(90deg,var(--primary),var(--secondary));color:#fff;display:grid;grid-template-columns:16% 1fr 16%;align-items:center;padding:1.5% 3%}.id-logo,.id-seal{width:75%;aspect-ratio:1;border-radius:50%;object-fit:contain;background:#fff;padding:4%;margin:auto}.id-seal{display:flex;align-items:center;justify-content:center;color:var(--primary);font-weight:800;border:2px solid var(--accent)}.id-head-text{text-align:center;line-height:1.1}.id-republic{font-size:.78em}.id-city{font-size:.9em;font-weight:700}.id-barangay{font-size:1.25em;font-weight:900}.id-title{font-size:.66em;letter-spacing:.18em;color:#e7efff;margin-top:2%}.id-front-body{display:grid;grid-template-columns:30% 1fr;gap:4%;padding:4%}.id-photo{width:100%;aspect-ratio:4/5;border:4px solid #fff;outline:2px solid var(--primary);border-radius:8px;background:#e9eef7;display:flex;align-items:center;justify-content:center;text-align:center;color:#667085;font-weight:700}.id-name{font-size:1.35em;font-weight:900;color:var(--primary);border-bottom:2px solid var(--accent);padding-bottom:2%;margin-bottom:3%}.id-info{font-size:.78em;display:grid;grid-template-columns:1fr 1fr;gap:5%}.id-info div:first-child{grid-column:1/-1}.id-lbl{display:block;color:#667085;font-size:.72em;text-transform:uppercase}.id-num{position:absolute;left:4%;bottom:3%;font-size:.72em;color:var(--primary);font-weight:800}.id-gold{position:absolute;left:0;right:0;bottom:0;height:2%;background:var(--accent)}
+.id-back{background:var(--back);padding:5%}.back-heading{text-align:center;color:var(--primary);font-size:1.15em;font-weight:900;border-bottom:2px solid var(--accent);padding-bottom:2%}.back-copy{font-size:.76em;line-height:1.4;text-align:justify;margin:3% 1%}.back-emergency{border:1px solid #b9c7e4;background:#fff;border-radius:8px;padding:2%;font-size:.73em;white-space:pre-line}.back-signatures{display:grid;grid-template-columns:1fr 1fr;gap:10%;margin:7% 2% 0;text-align:center;font-size:.7em}.back-line{border-top:1px solid #344054;padding-top:2%;font-weight:700}.back-footer{position:absolute;bottom:3%;left:5%;right:5%;text-align:center;color:#667085;font-size:.62em}.form-control,.form-select{border-radius:10px}.help{font-size:12px;color:#6c757d}@media(max-width:1080px){.designer-grid{grid-template-columns:1fr}.preview-shell{position:static}}@media(max-width:576px){.designer-grid{display:block}.preview-shell{margin-top:20px;padding:10px}}
+</style>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div><h3 class="designer-title mb-1">Barangay ID <span>Designer</span></h3><p class="text-muted small mb-0">Customize both sides of the resident ID. The active design is used automatically when printing.</p></div>
+  <a href="{{ url_for('system_settings') }}" class="btn btn-secondary">Back to Settings</a>
+</div>
+
+<div class="designer-grid">
+  <form method="POST" enctype="multipart/form-data" class="designer-card">
+    <div class="section-label mt-0">Template Identity</div>
+    <div class="mb-3"><label class="form-label">Design Name</label><input class="form-control id-input" name="name" value="{{ id_template.name or '' }}" maxlength="120" required></div>
+
+    <div class="section-label">Logos & Signature</div>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Barangay Logo</label><input type="file" class="form-control image-input" name="barangay_logo" accept="image/png,image/jpeg,image/webp" data-preview="previewBarangayLogo"><div class="help mt-1">Leave blank to keep current.</div></div>
+      <div class="col-md-6"><label class="form-label">Municipality Logo</label><input type="file" class="form-control image-input" name="municipality_logo" accept="image/png,image/jpeg,image/webp" data-preview="previewMunicipalityLogo"><div class="help mt-1">Leave blank to keep current.</div></div>
+      <div class="col-12"><label class="form-label">Captain Signature</label><input type="file" class="form-control image-input" name="signature_image" accept="image/png,image/jpeg,image/webp" data-preview="previewSignature"><div class="help mt-1">Transparent PNG recommended.</div></div>
+    </div>
+
+    <div class="section-label">Front Design Text</div>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Header Line</label><input class="form-control id-input" id="header_line" name="header_line" value="{{ id_template.header_line or '' }}" maxlength="200"></div>
+      <div class="col-md-6"><label class="form-label">City / Municipality</label><input class="form-control id-input" id="city_line" name="city_line" value="{{ id_template.city_line or '' }}" maxlength="200"></div>
+      <div class="col-md-6"><label class="form-label">Barangay Name</label><input class="form-control id-input" id="barangay_line" name="barangay_line" value="{{ id_template.barangay_line or '' }}" maxlength="200"></div>
+      <div class="col-md-6"><label class="form-label">ID Title</label><input class="form-control id-input" id="id_title" name="id_title" value="{{ id_template.id_title or '' }}" maxlength="200"></div>
+    </div>
+
+    <div class="section-label">Back Design Text</div>
+    <div class="mb-3"><label class="form-label">Back Heading</label><input class="form-control id-input" id="back_heading" name="back_heading" value="{{ id_template.back_heading or '' }}" maxlength="200"></div>
+    <div class="mb-3"><label class="form-label">Back Body</label><textarea class="form-control id-input" id="back_text" name="back_text" rows="5">{{ id_template.back_text or '' }}</textarea></div>
+    <div class="mb-3"><label class="form-label">Emergency / Contact Text</label><textarea class="form-control id-input" id="emergency_text" name="emergency_text" rows="3">{{ id_template.emergency_text or '' }}</textarea></div>
+    <div class="mb-3"><label class="form-label">Back Footer</label><textarea class="form-control id-input" id="footer_text" name="footer_text" rows="2">{{ id_template.footer_text or '' }}</textarea></div>
+    <div class="mb-3"><label class="form-label">Barangay Captain</label><input class="form-control id-input" id="captain_name" name="captain_name" value="{{ id_template.captain_name or '' }}" maxlength="200"></div>
+
+    <div class="section-label">Colors & Typography</div>
+    <div class="row g-3">
+      {% for field, label, fallback in [('primary_color','Primary','#0e2f8a'),('secondary_color','Secondary','#1a4fd6'),('accent_color','Accent','#d3aa4f'),('front_background','Front Background','#f5f8ff'),('back_background','Back Background','#f8faff')] %}
+      <div class="col-md-4"><label class="form-label">{{ label }}</label><input type="color" class="form-control form-control-color id-input w-100" id="{{ field }}" name="{{ field }}" value="{{ getattr(id_template, field) or fallback }}"></div>
+      {% endfor %}
+      <div class="col-md-4"><label class="form-label">Font Style</label><select class="form-select id-input" id="font_family" name="font_family">{% for font in ['Arial','Georgia','Times New Roman','Verdana','Tahoma'] %}<option value="{{ font }}" {% if id_template.font_family==font %}selected{% endif %}>{{ font }}</option>{% endfor %}</select></div>
+    </div>
+    <button class="btn btn-primary w-100 mt-4"><i class="ti ti-device-floppy me-1"></i> Save Barangay ID Design</button>
+  </form>
+
+  <div class="preview-shell">
+    <div class="small text-uppercase fw-bold text-muted mb-2">Live Front & Back Preview</div>
+    <div class="id-preview-stack">
+      <section class="id-card-preview" id="idFront">
+        <div class="id-head">
+          <div>{% if id_template.barangay_logo %}<img id="previewBarangayLogo" class="id-logo" src="{{ url_for('static', filename=id_template.barangay_logo) }}" alt="">{% else %}<div id="previewBarangaySeal" class="id-seal">632</div><img id="previewBarangayLogo" class="id-logo" style="display:none" alt="">{% endif %}</div>
+          <div class="id-head-text"><div class="id-republic" id="previewHeaderLine"></div><div class="id-city" id="previewCityLine"></div><div class="id-barangay" id="previewBarangayLine"></div><div class="id-title" id="previewIdTitle"></div></div>
+          <div>{% if id_template.municipality_logo %}<img id="previewMunicipalityLogo" class="id-logo" src="{{ url_for('static', filename=id_template.municipality_logo) }}" alt="">{% else %}<img id="previewMunicipalityLogo" class="id-logo" src="{{ url_for('static', filename='images/manila_logo.png') }}" alt="">{% endif %}</div>
+        </div>
+        <div class="id-front-body"><div class="id-photo">RESIDENT<br>PHOTO</div><div><div class="id-name">JUAN DELA CRUZ</div><div class="id-info"><div><span class="id-lbl">Address</span>Barangay 632, Sta. Mesa, Manila</div><div><span class="id-lbl">Birthday</span>Jan 01, 2000</div><div><span class="id-lbl">Gender</span>Male</div><div><span class="id-lbl">Contact</span>0912 345 6789</div><div><span class="id-lbl">Voter</span>Yes</div></div></div></div>
+        <div class="id-num">ID NO. B632-00632</div><div class="id-gold"></div>
+      </section>
+
+      <section class="id-card-preview id-back" id="idBack">
+        <div class="back-heading" id="previewBackHeading"></div>
+        <div class="back-copy" id="previewBackText"></div>
+        <div class="back-emergency"><strong>In case of emergency:</strong><br><span id="previewEmergency"></span><br>Resident Contact: 0912 345 6789</div>
+        <div class="back-signatures"><div><div class="back-line">Cardholder's Signature</div></div><div><img id="previewSignature" style="height:28px;max-width:110px;object-fit:contain;{% if not id_template.signature_image %}display:none{% endif %}" {% if id_template.signature_image %}src="{{ url_for('static', filename=id_template.signature_image) }}"{% endif %} alt=""><div class="back-line" id="previewCaptain"></div><div>Punong Barangay</div></div></div>
+        <div class="back-footer" id="previewIdFooter"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+function value(id){return document.getElementById(id)?.value||''}
+function syncIdPreview(){
+  ['HeaderLine','CityLine','BarangayLine','IdTitle','BackHeading','BackText','Emergency','Captain'].forEach(name=>{const source={HeaderLine:'header_line',CityLine:'city_line',BarangayLine:'barangay_line',IdTitle:'id_title',BackHeading:'back_heading',BackText:'back_text',Emergency:'emergency_text',Captain:'captain_name'}[name];document.getElementById(`preview${name}`).textContent=value(source)});
+  document.getElementById('previewIdFooter').textContent=value('footer_text');
+  [document.getElementById('idFront'),document.getElementById('idBack')].forEach(card=>{card.style.setProperty('--primary',value('primary_color'));card.style.setProperty('--secondary',value('secondary_color'));card.style.setProperty('--accent',value('accent_color'));card.style.fontFamily=value('font_family')});
+  document.getElementById('idFront').style.setProperty('--front',value('front_background'));
+  document.getElementById('idBack').style.setProperty('--back',value('back_background'));
+}
+document.querySelectorAll('.id-input').forEach(input=>input.addEventListener('input',syncIdPreview));
+document.querySelectorAll('.image-input').forEach(input=>input.addEventListener('change',function(){const file=this.files[0],target=document.getElementById(this.dataset.preview);if(file&&target){target.src=URL.createObjectURL(file);target.style.display='block';document.getElementById('previewBarangaySeal')?.remove();}}));
+syncIdPreview();
+</script>
+{% endblock %}

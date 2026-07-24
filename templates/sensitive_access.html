@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+    .sensitive-placeholder { min-height:360px; display:flex; align-items:center; justify-content:center; color:#6c757d; }
+    .modal-content { border:0; border-radius:18px; box-shadow:0 20px 60px rgba(10,26,58,.2); }
+    .sensitive-icon { width:54px; height:54px; margin:0 auto 14px; border-radius:16px; display:flex; align-items:center; justify-content:center; background:#eef3ff; color:#1a4fd6; font-size:27px; }
+</style>
+
+<div class="sensitive-placeholder">
+    <div class="text-center"><i class="ti ti-lock"></i> Password verification required</div>
+</div>
+
+<div class="modal fade" id="sensitiveAccessModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="POST">
+            <div class="modal-body p-4 p-md-5">
+                <div class="sensitive-icon"><i class="ti ti-shield-lock"></i></div>
+                <h4 class="text-center fw-bold mb-2">{{ module_title }}</h4>
+                <p class="text-center text-muted small mb-4">{{ module_description }}</p>
+                <input type="hidden" name="verify_sensitive_access" value="1">
+                <label class="form-label">Administrator Password</label>
+                <input type="password" name="admin_password" class="form-control" autocomplete="current-password" required autofocus>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <a href="{{ url_for('system_settings') }}" class="btn btn-secondary">Cancel</a>
+                <button class="btn btn-primary"><i class="ti ti-lock-open me-1"></i> Verify & Open</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('sensitiveAccessModal')).show();
+});
+</script>
+{% endblock %}

@@ -1,138 +1,311 @@
+
 {% extends 'base.html' %}
 {% block content %}
 
 <style>
-    .dashboard-card {
-        border-radius: 20px;
-        background: #ffffff;
-        transition: 0.2s ease;
-    }
-    .dashboard-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 6px 18px rgba(0,0,0,0.15) !important;
-    }
-    h3.fw-bold {
-        text-align: center;
-        color: #0a2a66;
-    }
-    .btn-primary {
-        background-color: #154cdb;
-        border-color: #154cdb;
-        border-radius: 50px;
-        padding: 10px 20px;
-    }
-    .btn-primary:hover {
-        background-color: #0a2a66;
-        border-color: #0a2a66;
-    }
-    .btn-secondary-custom {
-        background-color: #6c757d;
-        border-color: #6c757d;
-        border-radius: 50px;
-        padding: 10px 20px;
-    }
-    .btn-secondary-custom:hover {
-        background-color: #565e64;
-        border-color: #565e64;
-    }
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Sora:wght@400;600;700&display=swap');
+  @import url('https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css');
+
+  .adm-root {
+    font-family: 'DM Sans', sans-serif;
+    padding: 1.5rem 0;
+  }
+
+  .adm-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .adm-title {
+    font-family: 'Sora', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.5px;
+    color: #0a1a3a;
+  }
+
+  .adm-title span {
+    color: #1a4fd6;
+  }
+
+  .adm-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .adm-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 18px;
+    border-radius: 50px;
+    border: 1px solid #dee2e6;
+    background: #ffffff;
+    color: #333;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  .adm-btn:hover {
+    background: #f1f3f5;
+    text-decoration: none;
+    color: #333;
+  }
+
+  .adm-btn-primary {
+    background: #1a4fd6;
+    border-color: #1a4fd6;
+    color: #fff !important;
+  }
+
+  .adm-btn-primary:hover {
+    background: #1340b5;
+    border-color: #1340b5;
+    color: #fff !important;
+  }
+
+  .adm-section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    color: #888;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .adm-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+  }
+
+  .adm-card {
+    background: #ffffff;
+    border: 1px solid #e9ecef;
+    border-radius: 16px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+  }
+
+  .adm-card:hover {
+    border-color: #adb5bd;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+  }
+
+  .adm-card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    margin-bottom: 12px;
+  }
+
+  .icon-blue   { background: #E6F1FB; color: #185FA5; }
+  .icon-teal   { background: #E1F5EE; color: #0F6E56; }
+  .icon-purple { background: #EEEDFE; color: #534AB7; }
+  .icon-amber  { background: #FAEEDA; color: #854F0B; }
+  .icon-coral  { background: #FAECE7; color: #993C1D; }
+  .icon-green  { background: #EAF3DE; color: #3B6D11; }
+
+  .adm-card-label {
+    font-size: 11.5px;
+    color: #888;
+    font-weight: 500;
+    letter-spacing: 0.2px;
+  }
+
+  .adm-card-title {
+    font-family: 'Sora', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    margin: 3px 0 10px;
+    color: #0a1a3a;
+  }
+
+  .adm-card-count {
+    font-size: 32px;
+    font-weight: 700;
+    font-family: 'Sora', sans-serif;
+    color: #0a1a3a;
+    margin-bottom: 14px;
+    line-height: 1;
+  }
+
+  .adm-divider {
+    border: none;
+    border-top: 1px solid #f1f3f5;
+    margin: 0 0 12px;
+  }
+
+  .adm-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #1a4fd6;
+    text-decoration: none;
+    margin-top: auto;
+  }
+
+  .adm-card-link:hover {
+    text-decoration: underline;
+    color: #1340b5;
+  }
+
+  .household-section {
+    margin-top: 40px;
+  }
+
+  .household-wrapper {
+    max-width: 320px;
+  }
 </style>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h3 class="fw-bold">Admin Dashboard</h3>
+<div class="adm-root">
 
-    <div class="d-flex">
-        <a href="{{ url_for('activity_log_view') }}" class="btn btn-primary">
-            View Activity Log
+  <div class="adm-topbar">
+    <h3 class="adm-title">Admin <span>Dashboard</span></h3>
+
+    <div class="adm-actions">
+      <a href="{{ url_for('activity_log_view') }}" class="adm-btn adm-btn-primary">
+        <i class="ti ti-activity"></i> Activity Log
+      </a>
+
+      <a href="{{ url_for('system_settings') }}" class="adm-btn">
+        <i class="ti ti-settings"></i> Settings
+      </a>
+    </div>
+  </div>
+
+  <!-- DOCUMENT RECORDS -->
+  <div class="adm-section-label">Document Records</div>
+
+  <div class="adm-grid">
+
+    <div class="adm-card">
+      <div class="adm-card-icon icon-blue">
+        <i class="ti ti-id"></i>
+      </div>
+      <div class="adm-card-label">Total Records</div>
+      <div class="adm-card-title">Barangay ID</div>
+      <div class="adm-card-count">{{ counts['barangay_id'] }}</div>
+      <hr class="adm-divider">
+      <a class="adm-card-link" href="{{ url_for('view_barangay_id') }}">
+        Open Records <i class="ti ti-arrow-right"></i>
+      </a>
+    </div>
+
+    <div class="adm-card">
+      <div class="adm-card-icon icon-teal">
+        <i class="ti ti-file-check"></i>
+      </div>
+      <div class="adm-card-label">Total Records</div>
+      <div class="adm-card-title">Barangay Clearance</div>
+      <div class="adm-card-count">{{ counts['clearance'] }}</div>
+      <hr class="adm-divider">
+      <a class="adm-card-link" href="{{ url_for('view_clearance') }}">
+        Open Records <i class="ti ti-arrow-right"></i>
+      </a>
+    </div>
+
+    <div class="adm-card">
+      <div class="adm-card-icon icon-amber">
+        <i class="ti ti-heart-handshake"></i>
+      </div>
+      <div class="adm-card-label">Total Records</div>
+      <div class="adm-card-title">Barangay Indigency</div>
+      <div class="adm-card-count">{{ counts['indigency'] }}</div>
+      <hr class="adm-divider">
+      <a class="adm-card-link" href="{{ url_for('view_indigency') }}">
+        Open Records <i class="ti ti-arrow-right"></i>
+      </a>
+    </div>
+
+    <div class="adm-card">
+      <div class="adm-card-icon icon-purple">
+        <i class="ti ti-rosette"></i>
+      </div>
+      <div class="adm-card-label">Total Records</div>
+      <div class="adm-card-title">Good Moral Character</div>
+      <div class="adm-card-count">{{ counts['goodmoral'] }}</div>
+      <hr class="adm-divider">
+      <a class="adm-card-link" href="{{ url_for('view_goodmoral') }}">
+        Open Records <i class="ti ti-arrow-right"></i>
+      </a>
+    </div>
+
+    <div class="adm-card">
+      <div class="adm-card-icon icon-coral">
+        <i class="ti ti-briefcase"></i>
+      </div>
+      <div class="adm-card-label">Total Records</div>
+      <div class="adm-card-title">First Time Job Seeker</div>
+      <div class="adm-card-count">{{ counts['firstjob'] }}</div>
+      <hr class="adm-divider">
+      <a class="adm-card-link" href="{{ url_for('view_firstjob') }}">
+        Open Records <i class="ti ti-arrow-right"></i>
+      </a>
+    </div>
+
+  </div>
+
+  <!-- HOUSEHOLD MANAGEMENT -->
+  <div class="household-section">
+
+    <div class="adm-section-label">
+      Household Management
+    </div>
+
+    <div class="household-wrapper">
+
+      <div class="adm-card">
+
+        <div class="adm-card-icon icon-green">
+          <i class="ti ti-home-2"></i>
+        </div>
+
+        <div class="adm-card-label">
+          Total Household Records
+        </div>
+
+        <div class="adm-card-title">
+          Households
+        </div>
+
+        <div class="adm-card-count">
+          {{ counts['households'] }}
+        </div>
+
+        <hr class="adm-divider">
+
+        <a class="adm-card-link"
+           href="{{ url_for('households_dashboard') }}">
+          Open Dashboard
+          <i class="ti ti-arrow-right"></i>
         </a>
 
-    <a href="{{ url_for('system_settings') }}" class="btn btn-secondary-custom ms-2">
-        System Settings
-    </a>
+      </div>
 
     </div>
-</div>
 
-
-<div class="row g-4">
-
-    <!-- Barangay ID -->
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 p-4 dashboard-card">
-            <h5 class="fw-bold mb-1 text-primary">Barangay ID</h5>
-            <p class="text-muted small mb-3">Total Records</p>
-            <h2 class="fw-bold text-dark">{{ counts['barangay_id'] }}</h2>
-
-            <a href="{{ url_for('view_barangay_id') }}" class="btn btn-primary mt-3 w-100">
-                Open Records
-            </a>
-        </div>
-    </div>
-
-    <!-- Clearance -->
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 p-4 dashboard-card">
-            <h5 class="fw-bold mb-1 text-primary">Barangay Clearance</h5>
-            <p class="text-muted small mb-3">Total Records</p>
-            <h2 class="fw-bold text-dark">{{ counts['clearance'] }}</h2>
-
-            <a href="{{ url_for('view_clearance') }}" class="btn btn-primary mt-3 w-100">
-                Open Records
-            </a>
-        </div>
-    </div>
-
-    <!-- Indigency -->
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 p-4 dashboard-card">
-            <h5 class="fw-bold mb-1 text-primary">Barangay Indigency</h5>
-            <p class="text-muted small mb-3">Total Records</p>
-            <h2 class="fw-bold text-dark">{{ counts['indigency'] }}</h2>
-
-            <a href="{{ url_for('view_indigency') }}" class="btn btn-primary mt-3 w-100">
-                Open Records
-            </a>
-        </div>
-    </div>
-
-    <!-- Good Moral -->
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 p-4 dashboard-card">
-            <h5 class="fw-bold mb-1 text-primary">Good Moral Character</h5>
-            <p class="text-muted small mb-3">Total Records</p>
-            <h2 class="fw-bold text-dark">{{ counts['goodmoral'] }}</h2>
-
-            <a href="{{ url_for('view_goodmoral') }}" class="btn btn-primary mt-3 w-100">
-                Open Records
-            </a>
-        </div>
-    </div>
-
-    <!-- First Job Seeker -->
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 p-4 dashboard-card">
-            <h5 class="fw-bold mb-1 text-primary">First Time Job Seeker</h5>
-            <p class="text-muted small mb-3">Total Records</p>
-            <h2 class="fw-bold text-dark">{{ counts['firstjob'] }}</h2>
-
-            <a href="{{ url_for('view_firstjob') }}" class="btn btn-primary mt-3 w-100">
-                Open Records
-            </a>
-        </div>
-    </div>
-
-    <!-- Households -->
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 p-4 dashboard-card">
-            <h5 class="fw-bold mb-1 text-primary">Households</h5>
-            <p class="text-muted small mb-3">Total Household Records</p>
-            <h2 class="fw-bold text-dark">{{ counts['households'] }}</h2>
-
-            <a href="{{ url_for('households_dashboard') }}" class="btn btn-primary mt-3 w-100">
-                Open Household Dashboard
-            </a>
-        </div>
-    </div>
+  </div>
 
 </div>
 
 {% endblock %}
+

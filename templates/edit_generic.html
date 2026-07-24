@@ -3,20 +3,20 @@
 <div class="container mt-4">
     <h3 class="text-center mb-4">Edit {{ rtype|capitalize }} Record</h3>
 
-    <form method="POST" id="editForm">
+    <form method="POST" id="editForm" enctype="multipart/form-data">
         <div class="row">
             {% for field in fields %}
             <div class="{{ field.col }} mb-3">
                 <label class="form-label">
                     {{ field.name.replace('_', ' ')|title }}
-                    {% if field.name != 'suffix' %}
+                    {% if field.required %}
                         <span class="text-danger">*</span>
                     {% endif %}
                 </label>
 
                 {% if field.type == 'select' %}
                     <select name="{{ field.name }}" id="{{ field.name }}" class="form-control"
-                        {% if field.name != 'suffix' %}required{% endif %}>
+                        {% if field.required %}required{% endif %}>
                         <option value="">Select {{ field.name.replace('_',' ')|title }}</option>
                         {% for option in field.options %}
                             <option value="{{ option }}" {% if record[field.name] == option %}selected{% endif %}>
@@ -30,11 +30,37 @@
                            id="{{ field.name }}"
                            class="form-control"
                            value="{{ record[field.name] or '' }}"
-                           {% if field.name != 'suffix' %}required{% endif %}>
+                           {% if field.required %}required{% endif %}
+                           {% if field.name == 'length_of_residency' %}min="1"{% endif %}>
                 {% endif %}
             </div>
             {% endfor %}
         </div>
+
+        {% if rtype == 'barangay_id' %}
+        <div class="border rounded p-3 mb-3 bg-light" data-photo-picker>
+            <h6 class="mb-3"><i class="ti ti-photo-edit me-1"></i> Barangay ID Photo <span class="text-muted fw-normal small">(Optional)</span></h6>
+            <div class="d-flex gap-3 align-items-center flex-wrap">
+                <div style="width:105px;height:125px;border:1px solid #dbe3f2;border-radius:12px;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center">
+                    <div data-photo-placeholder class="text-muted text-center small" {% if record.photo_path %}style="display:none"{% endif %}><i class="ti ti-user-square-rounded d-block" style="font-size:32px;color:#1a4fd6"></i>No photo</div>
+                    <img data-photo-preview {% if record.photo_path %}src="{{ url_for('static', filename=record.photo_path) }}"{% endif %} alt="Barangay ID photo" style="width:100%;height:100%;object-fit:cover;{% if not record.photo_path %}display:none{% endif %}">
+                </div>
+                <div class="d-flex gap-2 flex-wrap align-items-center">
+                    <button type="button" class="btn btn-primary btn-sm" data-open-camera><i class="ti ti-camera"></i> Open Camera</button>
+                    <input type="file" name="photo_camera" accept="image/*" capture="user" class="d-none" data-photo-input data-camera-file>
+                    <label class="btn btn-outline-primary btn-sm mb-0"><i class="ti ti-photo-up"></i> Upload Photo<input type="file" name="photo_upload" accept="image/png,image/jpeg,image/webp" class="d-none" data-photo-input></label>
+                    <button type="button" class="btn btn-outline-danger btn-sm" data-photo-remove><i class="ti ti-photo-off"></i> Remove Photo</button>
+                    <input type="hidden" name="remove_photo" value="0" data-remove-photo>
+                    <div class="form-text w-100">Leave unchanged to keep the current photo. JPG, PNG, or WEBP up to 5 MB.</div>
+                </div>
+                <div class="w-100 border-top pt-3" data-camera-panel hidden>
+                    <video data-camera-video autoplay playsinline muted style="width:min(100%,420px);max-height:300px;object-fit:cover;background:#111;border-radius:12px;transform:scaleX(-1)"></video>
+                    <canvas data-camera-canvas hidden></canvas>
+                    <div class="d-flex gap-2 mt-2"><button type="button" class="btn btn-success btn-sm" data-capture-camera>Capture Photo</button><button type="button" class="btn btn-secondary btn-sm" data-close-camera>Close Camera</button></div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
 
         <!-- 🔥 FIXED HOUSEHOLD HIDDEN FIELDS -->
         <input type="hidden" name="household_decision" id="household_decision" value="keep">
@@ -58,7 +84,6 @@
 document.addEventListener('DOMContentLoaded', function() {
 
     const lastNameInput = document.getElementById('last_name');
-    const addressInput = document.getElementById('address');
     const suggestionBox = document.getElementById('householdSuggestionBox');
 
     const householdDecision = document.getElementById('household_decision');
@@ -66,7 +91,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const currentHouseholdId = document.getElementById('current_household_id');
 
     const originalLastName = (lastNameInput?.value || '').trim().toLowerCase();
-    const originalAddress = (addressInput?.value || '').trim().toLowerCase();
 
     function keepCurrent() {
         householdDecision.value = 'keep';
@@ -77,23 +101,21 @@ document.addEventListener('DOMContentLoaded', function() {
 
     async function checkHousehold() {
         const lastName = (lastNameInput?.value || '').trim();
-        const address = (addressInput?.value || '').trim();
 
-        if (!lastName || !address) {
+        if (!lastName) {
             keepCurrent();
             return;
         }
 
-        const changed =
-            lastName.toLowerCase() !== originalLastName ||
-            address.toLowerCase() !== originalAddress;
+        const changed = lastName.toLowerCase() !== originalLastName;
 
         if (!changed) {
             keepCurrent();
             return;
         }
 
-        const res = await fetch(`/api/household_suggestions?last_name=${lastName}&address=${address}`);
+        const params = new URLSearchParams({last_name: lastName});
+        const res = await fetch(`/api/household_suggestions?${params.toString()}`);
         const data = await res.json();
         const matches = data.matches || [];
 
@@ -138,7 +160,51 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     lastNameInput?.addEventListener('blur', checkHousehold);
-    addressInput?.addEventListener('blur', checkHousehold);
+
+    const voterField = document.getElementById('registered_voter');
+    const proofField = document.getElementById('nonreg_proof');
+    if (voterField && proofField) {
+        const updateProofRequirement = () => {
+            const required = voterField.value === 'No';
+            proofField.required = required;
+            const label = proofField.closest('.mb-3')?.querySelector('label');
+            let marker = label?.querySelector('[data-conditional-required]');
+            if (required && label && !marker) {
+                marker = document.createElement('span');
+                marker.className = 'text-danger';
+                marker.dataset.conditionalRequired = 'true';
+                marker.textContent = ' *';
+                label.appendChild(marker);
+            } else if (!required && marker) {
+                marker.remove();
+            }
+        };
+        voterField.addEventListener('change', updateProofRequirement);
+        updateProofRequirement();
+    }
+});
+
+document.querySelectorAll('[data-photo-picker]').forEach((picker) => {
+    const inputs = [...picker.querySelectorAll('[data-photo-input]')];
+    const cameraFile = picker.querySelector('[data-camera-file]');
+    const preview = picker.querySelector('[data-photo-preview]');
+    const placeholder = picker.querySelector('[data-photo-placeholder]');
+    const removeValue = picker.querySelector('[data-remove-photo]');
+    const panel = picker.querySelector('[data-camera-panel]');
+    const video = picker.querySelector('[data-camera-video]');
+    const canvas = picker.querySelector('[data-camera-canvas]');
+    let stream = null;
+    let objectUrl = null;
+
+    function stopCamera(){ if(stream) stream.getTracks().forEach(track=>track.stop()); stream=null; video.srcObject=null; panel.hidden=true; }
+    function showPhoto(file){ if(objectUrl) URL.revokeObjectURL(objectUrl); objectUrl=URL.createObjectURL(file); preview.src=objectUrl; preview.style.display='block'; placeholder.style.display='none'; removeValue.value='0'; }
+    function removePhoto(){ inputs.forEach(input=>input.value=''); if(objectUrl) URL.revokeObjectURL(objectUrl); objectUrl=null; preview.removeAttribute('src'); preview.style.display='none'; placeholder.style.display='block'; removeValue.value='1'; stopCamera(); }
+    inputs.forEach(input=>input.addEventListener('change',()=>{const file=input.files?.[0];if(!file)return;if(file.size>5*1024*1024){alert('Photo must not exceed 5 MB.');input.value='';return;}inputs.filter(other=>other!==input).forEach(other=>other.value='');showPhoto(file);}));
+    picker.querySelector('[data-open-camera]')?.addEventListener('click',async()=>{stopCamera();if(!navigator.mediaDevices?.getUserMedia){cameraFile.click();return;}try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});video.srcObject=stream;panel.hidden=false;await video.play();}catch(error){alert('Camera could not be opened. Allow camera permission or choose Upload Photo.');cameraFile.click();}});
+    picker.querySelector('[data-capture-camera]')?.addEventListener('click',()=>{if(!stream||!video.videoWidth)return;canvas.width=video.videoWidth;canvas.height=video.videoHeight;const context=canvas.getContext('2d');context.translate(canvas.width,0);context.scale(-1,1);context.drawImage(video,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>{if(!blob)return;const file=new File([blob],`barangay-id-${Date.now()}.jpg`,{type:'image/jpeg'});const transfer=new DataTransfer();transfer.items.add(file);cameraFile.files=transfer.files;inputs.filter(other=>other!==cameraFile).forEach(other=>other.value='');showPhoto(file);stopCamera();},'image/jpeg',.9);});
+    picker.querySelector('[data-close-camera]')?.addEventListener('click',stopCamera);
+    picker.querySelector('[data-photo-remove]')?.addEventListener('click',removePhoto);
+    window.addEventListener('beforeunload',stopCamera);
 });
 </script>
 

@@ -2,87 +2,89 @@
 {% block content %}
 
 <style>
-    .settings-card {
-        border-radius: 20px;
-        background: #ffffff;
-        transition: 0.2s ease;
-    }
-    .settings-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 6px 18px rgba(0,0,0,0.15) !important;
-    }
-
-    h3.fw-bold {
-        text-align: center;
-        color: #0a2a66;
-    }
-
-    .btn-primary {
-        background-color: #154cdb;
-        border-color: #154cdb;
-        border-radius: 50px;
-        padding: 10px 0;
-    }
-    .btn-primary:hover {
-        background-color: #0a2a66;
-        border-color: #0a2a66;
-    }
-    .btn-danger {
-        border-radius: 50px;
-        padding: 10px 0;
-    }
+    .settings-card { border-radius:20px; background:#fff; transition:.2s ease; }
+    .settings-card:hover { transform:translateY(-5px); box-shadow:0 6px 18px rgba(0,0,0,.15)!important; }
+    h3.fw-bold { text-align:center; color:#0a2a66; }
+    .btn-primary { background-color:#154cdb; border-color:#154cdb; border-radius:50px; padding:10px 0; }
+    .btn-primary:hover { background-color:#0a2a66; border-color:#0a2a66; }
+    .btn-danger { border-radius:50px; padding:10px 0; }
+    .modal-content { border:0; border-radius:18px; }
 </style>
 
-<h3 class="fw-bold mb-4">Backup & Recovery</h3>
+<h3 class="fw-bold mb-2">Backup & Recovery</h3>
+<p class="text-center text-muted mb-4">Administrator password confirmation is required for every sensitive action.</p>
 
 <div class="row g-4 justify-content-center">
-
-    <!-- Backup Database -->
     <div class="col-md-4">
-        <div class="card shadow-sm border-0 p-4 settings-card">
+        <div class="card shadow-sm border-0 p-4 settings-card h-100">
             <h5 class="fw-bold mb-1 text-primary">Backup Database</h5>
-            <p class="text-muted small mb-3">
-                Download a full backup of your barangay database.
-            </p>
-
-            <a href="{{ url_for('backup_database') }}" class="btn btn-primary mt-3 w-100">
+            <p class="text-muted small mb-3">Download a consistent full backup of the barangay database.</p>
+            <button class="btn btn-primary mt-auto w-100" data-bs-toggle="modal" data-bs-target="#backupConfirmModal">
                 Download Backup
-            </a>
+            </button>
         </div>
     </div>
 
-    <!-- Restore Database -->
     <div class="col-md-4">
-        <div class="card shadow-sm border-0 p-4 settings-card">
+        <div class="card shadow-sm border-0 p-4 settings-card h-100">
             <h5 class="fw-bold mb-1 text-primary">Restore Database</h5>
-            <p class="text-muted small mb-3">
-                Upload a .db file and restore your data safely.
-            </p>
-
-            <form action="{{ url_for('restore_database') }}" method="POST" enctype="multipart/form-data">
-                <input type="file" name="db_file" class="form-control mb-3" required>
-                <button class="btn btn-primary w-100">Restore</button>
-            </form>
+            <p class="text-muted small mb-3">Upload a valid SQLite .db backup. User accounts and permissions are preserved.</p>
+            <button class="btn btn-primary mt-auto w-100" data-bs-toggle="modal" data-bs-target="#restoreConfirmModal">
+                Restore Backup
+            </button>
         </div>
     </div>
 
-    <!-- System Reset -->
     <div class="col-md-4">
-        <div class="card shadow-sm border-0 p-4 settings-card">
+        <div class="card shadow-sm border-0 p-4 settings-card h-100">
             <h5 class="fw-bold mb-1 text-danger">Reset Barangay System</h5>
-            <p class="text-muted small mb-3">
-                Reset the system to a clean state. Users will be preserved.
-            </p>
-
-            <form action="{{ url_for('reset_database') }}" method="POST">
-                <button class="btn btn-danger w-100"
-                        onclick="return confirm('WARNING: This will wipe ALL data except users! Continue?')">
-                    Reset System
-                </button>
-            </form>
+            <p class="text-muted small mb-3">Reset operational records while preserving users, permissions, and the certificate template.</p>
+            <button class="btn btn-danger mt-auto w-100" data-bs-toggle="modal" data-bs-target="#resetConfirmModal">
+                Reset System
+            </button>
         </div>
     </div>
+</div>
 
+<div class="modal fade" id="backupConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="POST" action="{{ url_for('backup_database') }}">
+            <div class="modal-header"><h5 class="modal-title">Confirm Download Backup</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <label class="form-label">Administrator Password</label>
+                <input type="password" name="admin_password" class="form-control" autocomplete="current-password" required>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary px-4">Confirm & Download</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="restoreConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="POST" action="{{ url_for('restore_database') }}" enctype="multipart/form-data">
+            <div class="modal-header"><h5 class="modal-title">Confirm Restore Backup</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-3"><label class="form-label">SQLite Backup (.db)</label><input type="file" name="db_file" class="form-control" accept=".db" required></div>
+                <div><label class="form-label">Administrator Password</label><input type="password" name="admin_password" class="form-control" autocomplete="current-password" required></div>
+                <div class="alert alert-warning mt-3 mb-0 small">A recovery copy of the current database is created automatically before restore.</div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary px-4">Confirm Restore</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="resetConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="POST" action="{{ url_for('reset_database') }}">
+            <div class="modal-header"><h5 class="modal-title text-danger">Confirm System Reset</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <p class="small text-danger fw-semibold">This clears operational records. This action cannot be undone without a backup.</p>
+                <label class="form-label">Administrator Password</label>
+                <input type="password" name="admin_password" class="form-control" autocomplete="current-password" required>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger px-4">Confirm Reset</button></div>
+        </form>
+    </div>
 </div>
 
 {% endblock %}

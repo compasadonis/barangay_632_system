@@ -1,91 +1,268 @@
+
 {% extends 'base.html' %}
 {% block content %}
 
 <style>
-.card-rounded { border-radius: 12px; }
-.modal-input { max-width: 420px; }
-.table-actions .btn { margin-right: 6px; }
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Sora:wght@400;600;700&display=swap');
+@import url('https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css');
+
+.settings-root{
+    font-family:'DM Sans',sans-serif;
+    padding:1.5rem 0;
+}
+
+.settings-topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:2rem;
+    flex-wrap:wrap;
+    gap:12px;
+}
+
+.settings-title{
+    font-family:'Sora',sans-serif;
+    font-size:26px;
+    font-weight:700;
+    margin:0;
+    color:#0a1a3a;
+}
+
+.settings-title span{
+    color:#1a4fd6;
+}
+
+.settings-btn{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:9px 18px;
+    border-radius:50px;
+    border:none;
+    background:#1a4fd6;
+    color:#fff;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    transition:.2s;
+}
+
+.settings-btn:hover{
+    background:#1340b5;
+    color:#fff;
+}
+
+.settings-card{
+    background:#fff;
+    border:1px solid #e9ecef;
+    border-radius:16px;
+    padding:1.25rem;
+    box-shadow:0 3px 12px rgba(0,0,0,.04);
+}
+
+.settings-table{
+    margin-bottom:0;
+}
+
+.settings-table thead th{
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:.5px;
+    color:#6c757d;
+    border-bottom:1px solid #dee2e6;
+}
+
+.settings-table td{
+    vertical-align:middle;
+}
+
+.role-badge{
+    background:#E6F1FB;
+    color:#185FA5;
+    padding:5px 12px;
+    border-radius:50px;
+    font-size:12px;
+    font-weight:600;
+}
+
+.action-btn{
+    border-radius:50px;
+}
+
+.modal-content{
+    border:none;
+    border-radius:16px;
+}
+
+.modal-header,
+.modal-footer{
+    border-color:#f1f3f5;
+}
+
+.modal-title{
+    font-family:'Sora',sans-serif;
+    font-weight:600;
+}
+
+.modal-input{
+    max-width:100%;
+}
 </style>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h3 class="fw-bold">Account Settings</h3>
+<div class="settings-root">
 
-    <div>
-        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
-            <i class="bi bi-person-plus"></i> Add User
+    <div class="settings-topbar">
+
+        <h3 class="settings-title">
+            Account <span>Settings</span>
+        </h3>
+
+        <button class="settings-btn"
+                data-bs-toggle="modal"
+                data-bs-target="#addUserModal">
+            <i class="ti ti-user-plus"></i>
+            Add User
         </button>
-    </div>
-</div>
 
-<div class="card card-rounded shadow-sm p-3 mb-4">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead class="table-light">
-                <tr>
-                    <th>Username</th>
-                    <th>Role</th>
-                    <th class="text-center" style="width:200px">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
+    </div>
+
+    <div class="settings-card">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle settings-table">
+
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Role</th>
+                        <th>First Login</th>
+                        <th class="text-center" style="width:220px">
+                            Actions
+                        </th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
                 {% if users %}
                     {% for user in users %}
                     <tr>
-                        <td>{{ user.username }}</td>
-                        <td>{{ user.role }}</td>
 
-                        <td class="text-center table-actions">
+                        <td>
+                            <strong>{{ user.username }}</strong>
+                        </td>
 
-                            <!-- CHANGE PASSWORD ONLY -->
-                            <button class="btn btn-sm btn-outline-primary"
+                        <td>
+                            <span class="role-badge">
+                                {{ user.role }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% if user.must_change_password %}
+                            <span class="badge bg-warning text-dark">Password change required</span>
+                            {% else %}
+                            <span class="badge bg-success">Ready</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="text-center">
+
+                            {% if user.role == 'staff' %}
+                            <button class="btn btn-outline-secondary btn-sm action-btn" data-bs-toggle="modal" data-bs-target="#permissionsModal{{ user.id }}">
+                                <i class="ti ti-shield-lock"></i> Permissions
+                            </button>
+                            {% endif %}
+
+                            <button
+                                class="btn btn-outline-primary btn-sm action-btn"
                                 data-bs-toggle="modal"
                                 data-bs-target="#changePwdForModal"
                                 data-username="{{ user.username }}"
                                 data-userid="{{ user.id }}">
-                                <i class="bi bi-pencil"></i> Change
+
+                                <i class="ti ti-key"></i>
+                                Change
+
                             </button>
 
-                            <!-- DELETE USER -->
                             <form method="POST"
                                   action="{{ url_for('delete_user', user_id=user.id) }}"
                                   style="display:inline;">
-                                <button type="submit" class="btn btn-sm btn-danger"
-                                    onclick="return confirm('Delete user {{ user.username }}? This cannot be undone.')">
-                                    <i class="bi bi-trash"></i> Delete
+
+                                <button
+                                    type="submit"
+                                    class="btn btn-danger btn-sm action-btn"
+                                    onclick="return confirm('Archive user {{ user.username }}? The account can be restored from the Archive Dashboard.')">
+
+                                    <i class="ti ti-archive"></i>
+                                    Archive
+
                                 </button>
+
                             </form>
 
                         </td>
+
                     </tr>
                     {% endfor %}
                 {% else %}
                     <tr>
-                        <td colspan="3" class="text-center text-muted">No users found.</td>
+                        <td colspan="4" class="text-center text-muted py-4">
+                            No users found.
+                        </td>
                     </tr>
                 {% endif %}
-            </tbody>
-        </table>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
     </div>
+
 </div>
 
 <!-- ADD USER MODAL -->
 <div class="modal fade" id="addUserModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog">
     <form class="modal-content" method="POST" action="{{ url_for('add_user') }}">
+
       <div class="modal-header">
-        <h5 class="modal-title">Add User</h5>
+        <h5 class="modal-title">
+          <i class="ti ti-user-plus"></i>
+          Add User
+        </h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
 
       <div class="modal-body">
+
         <div class="mb-3 modal-input">
           <label class="form-label">Username</label>
           <input name="username" class="form-control" required>
         </div>
 
         <div class="mb-3 modal-input">
-          <label class="form-label">Password</label>
-          <input name="password" type="password" class="form-control" required>
+          <label class="form-label">Temporary Password</label>
+          <input name="password" type="password" class="form-control" minlength="8" required>
+          <div class="form-text">Staff will be required to change this during first login.</div>
+        </div>
+
+        <div class="mb-3 modal-input">
+          <label class="form-label">Initial Staff Permissions</label>
+          <div class="row g-2 border rounded p-2">
+            {% for module_key, module_label in modules.items() %}
+            <div class="col-md-6">
+              <label class="small d-flex gap-2 align-items-center">
+                <input type="checkbox" name="permissions" value="{{ module_key }}" {% if module_key not in admin_only_modules %}checked{% else %}disabled{% endif %}>
+                {{ module_label }}{% if module_key in admin_only_modules %} <span class="text-muted">(Admin only)</span>{% endif %}
+              </label>
+            </div>
+            {% endfor %}
+          </div>
         </div>
 
         <div class="mb-3 modal-input">
@@ -95,12 +272,22 @@
             <option value="staff" selected>staff</option>
           </select>
         </div>
+
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="submit" class="btn btn-primary">Create User</button>
+        <button type="button"
+                class="btn btn-secondary"
+                data-bs-dismiss="modal">
+          Cancel
+        </button>
+
+        <button type="submit"
+                class="btn btn-primary">
+          Create User
+        </button>
       </div>
+
     </form>
   </div>
 </div>
@@ -108,36 +295,98 @@
 <!-- CHANGE PASSWORD MODAL -->
 <div class="modal fade" id="changePwdForModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog">
-    <form class="modal-content" method="POST" id="changePwdForForm">
+
+    <form class="modal-content" method="POST" id="changePwdForForm" action="{{ url_for('update_password') }}">
+
       <div class="modal-header">
-        <h5 class="modal-title">Change Password for <span id="cp-username"></span></h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <h5 class="modal-title">
+          <i class="ti ti-key"></i>
+          Change Password for
+          <span id="cp-username"></span>
+        </h5>
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="modal">
+        </button>
       </div>
 
       <div class="modal-body">
 
         <input type="hidden" name="user_id" id="cp-userid">
+        <input type="hidden" name="username" id="cp-username-input">
 
         <div class="mb-3 modal-input">
           <label class="form-label">New Password</label>
-          <input id="cp-newpwd" type="password" class="form-control" required>
+          <input id="cp-newpwd"
+                 name="new_password"
+                 type="password"
+                 class="form-control"
+                 required>
         </div>
 
         <div class="mb-3 modal-input">
           <label class="form-label">Confirm Password</label>
-          <input id="cp-confirmpwd" type="password" class="form-control" required>
+          <input id="cp-confirmpwd"
+                 name="confirm_password"
+                 type="password"
+                 class="form-control"
+                 required>
+        </div>
+
+        <div class="mb-3 modal-input">
+          <label class="form-label">Your Administrator Password</label>
+          <input id="cp-adminpwd" name="admin_password" type="password" class="form-control" autocomplete="current-password" required>
         </div>
 
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary" id="cp-submit">Change Password</button>
+
+        <button type="button"
+                class="btn btn-secondary"
+                data-bs-dismiss="modal">
+          Cancel
+        </button>
+
+        <button type="submit"
+                class="btn btn-primary"
+                id="cp-submit">
+          Change Password
+        </button>
+
       </div>
 
     </form>
+
   </div>
 </div>
+
+{% for user in users %}
+{% if user.role == 'staff' %}
+<div class="modal fade" id="permissionsModal{{ user.id }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <form class="modal-content" method="POST" action="{{ url_for('update_user_permissions', user_id=user.id) }}">
+      <div class="modal-header"><h5 class="modal-title"><i class="ti ti-shield-lock"></i> Permissions for {{ user.username }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <p class="text-muted small">Disabled modules are hidden from the staff dashboard and blocked on direct URLs.</p>
+        <div class="row g-3">
+        {% for module_key, module_label in modules.items() %}
+          <div class="col-md-6">
+            <label class="border rounded p-3 d-flex gap-2 align-items-center w-100">
+              <input type="checkbox" name="permissions" value="{{ module_key }}" {% if permissions[user.id][module_key] %}checked{% endif %} {% if module_key in admin_only_modules %}disabled{% endif %}>
+              <span><strong>{{ module_label }}</strong>{% if module_key in admin_only_modules %}<br><small class="text-muted">Administrator only</small>{% endif %}</span>
+            </label>
+          </div>
+        {% endfor %}
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save Permissions</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endfor %}
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -145,42 +394,29 @@ document.addEventListener('DOMContentLoaded', function () {
     var changeModal = document.getElementById('changePwdForModal');
 
     changeModal.addEventListener('show.bs.modal', function (event) {
+
         var btn = event.relatedTarget;
         var username = btn.getAttribute('data-username');
         var userid = btn.getAttribute('data-userid');
 
         document.getElementById('cp-username').textContent = username;
+        document.getElementById('cp-username-input').value = username;
         document.getElementById('cp-userid').value = userid;
 
         document.getElementById('cp-newpwd').value = '';
         document.getElementById('cp-confirmpwd').value = '';
+        document.getElementById('cp-adminpwd').value = '';
     });
 
-    document.getElementById('cp-submit').addEventListener('click', function () {
-        var newpwd = document.getElementById('cp-newpwd').value;
-        var conf = document.getElementById('cp-confirmpwd').value;
-        var username = document.getElementById('cp-username').textContent;
-
-        if (newpwd !== conf) {
+    document.getElementById('changePwdForForm').addEventListener('submit', function (event) {
+        if (document.getElementById('cp-newpwd').value !== document.getElementById('cp-confirmpwd').value) {
+            event.preventDefault();
             alert("Passwords do not match!");
-            return;
         }
-
-        var f = document.createElement('form');
-        f.method = 'POST';
-        f.action = "{{ url_for('update_password') }}";
-
-        f.innerHTML = `
-            <input type="hidden" name="username" value="${username}">
-            <input type="hidden" name="new_password" value="${newpwd}">
-            <input type="hidden" name="confirm_password" value="${conf}">
-        `;
-
-        document.body.appendChild(f);
-        f.submit();
     });
 
 });
 </script>
 
 {% endblock %}
+

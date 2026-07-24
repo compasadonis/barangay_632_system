@@ -9,6 +9,21 @@ class User(db.Model):
     username = db.Column(db.String(80), unique=True, nullable=False)
     password = db.Column(db.String(200), nullable=False)
     role = db.Column(db.String(20), nullable=False)  # admin or staff
+    must_change_password = db.Column(db.Boolean, nullable=False, default=False)
+    archived_at = db.Column(db.DateTime, nullable=True, index=True)
+    archived_by = db.Column(db.String(200), nullable=True)
+
+
+class UserPermission(db.Model):
+    __tablename__ = "user_permissions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    module = db.Column(db.String(80), nullable=False)
+    allowed = db.Column(db.Boolean, nullable=False, default=False)
+
+    user = db.relationship("User", backref=db.backref("permissions", lazy=True, cascade="all, delete-orphan"))
+    __table_args__ = (db.UniqueConstraint("user_id", "module", name="uq_user_module_permission"),)
 
 
 class Household(db.Model):
@@ -67,6 +82,7 @@ class Resident(db.Model):
 
 class BarangayID(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+    photo_path = db.Column(db.String(255), nullable=True)
     resident_id = db.Column(db.Integer, db.ForeignKey('residents.id'), nullable=True)
     household_id = db.Column(db.Integer, db.ForeignKey('households.id'), nullable=True)
 
@@ -87,6 +103,9 @@ class BarangayID(db.Model):
     status = db.Column(db.String(50))
     date_issued = db.Column(db.Date)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    receipt_number = db.Column(db.String(100), nullable=True)
+    archived_at = db.Column(db.DateTime, nullable=True, index=True)
+    archived_by = db.Column(db.String(200), nullable=True)
 
     household = db.relationship('Household', lazy='joined')
 
@@ -118,7 +137,11 @@ class Clearance(db.Model):
     purpose = db.Column(db.String(300))
     status = db.Column(db.String(50))
     date_issued = db.Column(db.Date)
+    valid_until = db.Column(db.Date, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    receipt_number = db.Column(db.String(100), nullable=True)
+    archived_at = db.Column(db.DateTime, nullable=True, index=True)
+    archived_by = db.Column(db.String(200), nullable=True)
 
     household = db.relationship('Household', lazy='joined')
 
@@ -147,6 +170,9 @@ class Indigency(db.Model):
     status = db.Column(db.String(50))
     date_issued = db.Column(db.Date)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    receipt_number = db.Column(db.String(100), nullable=True)
+    archived_at = db.Column(db.DateTime, nullable=True, index=True)
+    archived_by = db.Column(db.String(200), nullable=True)
 
     household = db.relationship('Household', lazy='joined')
 
@@ -178,6 +204,9 @@ class GoodMoral(db.Model):
     status = db.Column(db.String(50))
     date_issued = db.Column(db.Date)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    receipt_number = db.Column(db.String(100), nullable=True)
+    archived_at = db.Column(db.DateTime, nullable=True, index=True)
+    archived_by = db.Column(db.String(200), nullable=True)
 
     household = db.relationship('Household', lazy='joined')
 
@@ -206,6 +235,9 @@ class FirstJobSeeker(db.Model):
     length_of_residency = db.Column(db.Integer)
     date_issued = db.Column(db.Date)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    receipt_number = db.Column(db.String(100), nullable=True)
+    archived_at = db.Column(db.DateTime, nullable=True, index=True)
+    archived_by = db.Column(db.String(200), nullable=True)
 
     household = db.relationship('Household', lazy='joined')
 
@@ -222,4 +254,75 @@ class ActivityLog(db.Model):
     action = db.Column(db.String(100), nullable=False)
     table_name = db.Column(db.String(100), nullable=False)
     record_id = db.Column(db.String(255))
-    timestamp = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    record_label = db.Column(db.String(255), nullable=True)
+    user_role = db.Column(db.String(50), nullable=True)
+    module = db.Column(db.String(100), nullable=True)
+    previous_values = db.Column(db.Text, nullable=True)
+    new_values = db.Column(db.Text, nullable=True)
+    changed_fields = db.Column(db.Text, nullable=True)
+    ip_address = db.Column(db.String(64), nullable=True)
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow, nullable=False, index=True)
+
+
+class CertificateTemplate(db.Model):
+    __tablename__ = "certificate_templates"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False, default="Default Template")
+    barangay_logo = db.Column(db.String(255), nullable=True)
+    municipality_logo = db.Column(db.String(255), nullable=True)
+    header_text = db.Column(db.Text, nullable=True)
+    footer_text = db.Column(db.Text, nullable=True)
+    captain_name = db.Column(db.String(200), nullable=True)
+    officials_text = db.Column(db.Text, nullable=True)
+    signature_image = db.Column(db.String(255), nullable=True)
+    watermark_text = db.Column(db.String(200), nullable=True)
+    watermark_image = db.Column(db.String(255), nullable=True)
+    font_family = db.Column(db.String(100), nullable=False, default="Arial")
+    font_size = db.Column(db.Integer, nullable=False, default=14)
+    margin_top = db.Column(db.Float, nullable=False, default=20)
+    margin_right = db.Column(db.Float, nullable=False, default=20)
+    margin_bottom = db.Column(db.Float, nullable=False, default=20)
+    margin_left = db.Column(db.Float, nullable=False, default=20)
+    line_spacing = db.Column(db.Float, nullable=False, default=1.5)
+    document_layout = db.Column(db.String(20), nullable=False, default="portrait")
+    primary_color = db.Column(db.String(20), nullable=False, default="#0e2f8a")
+    accent_color = db.Column(db.String(20), nullable=False, default="#d3aa4f")
+    border_style = db.Column(db.String(20), nullable=False, default="double")
+    clearance_title = db.Column(db.String(200), nullable=True)
+    indigency_title = db.Column(db.String(200), nullable=True)
+    good_moral_title = db.Column(db.String(200), nullable=True)
+    first_job_title = db.Column(db.String(200), nullable=True)
+    clearance_body = db.Column(db.Text, nullable=True)
+    indigency_body = db.Column(db.Text, nullable=True)
+    good_moral_body = db.Column(db.Text, nullable=True)
+    first_job_body = db.Column(db.Text, nullable=True)
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class BarangayIDTemplate(db.Model):
+    __tablename__ = "barangay_id_templates"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False, default="Barangay 632 Resident ID")
+    barangay_logo = db.Column(db.String(255), nullable=True)
+    municipality_logo = db.Column(db.String(255), nullable=True)
+    signature_image = db.Column(db.String(255), nullable=True)
+    header_line = db.Column(db.String(200), nullable=True)
+    city_line = db.Column(db.String(200), nullable=True)
+    barangay_line = db.Column(db.String(200), nullable=True)
+    id_title = db.Column(db.String(200), nullable=True)
+    back_heading = db.Column(db.String(200), nullable=True)
+    back_text = db.Column(db.Text, nullable=True)
+    emergency_text = db.Column(db.Text, nullable=True)
+    footer_text = db.Column(db.Text, nullable=True)
+    captain_name = db.Column(db.String(200), nullable=True)
+    primary_color = db.Column(db.String(20), nullable=False, default="#0e2f8a")
+    secondary_color = db.Column(db.String(20), nullable=False, default="#1a4fd6")
+    accent_color = db.Column(db.String(20), nullable=False, default="#d3aa4f")
+    front_background = db.Column(db.String(20), nullable=False, default="#f5f8ff")
+    back_background = db.Column(db.String(20), nullable=False, default="#f8faff")
+    font_family = db.Column(db.String(100), nullable=False, default="Arial")
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

@@ -1,98 +1,44 @@
 {% extends 'base.html' %}
 {% block content %}
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Sora:wght@500;600;700&display=swap');
+.page-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:10px;flex-wrap:wrap}.page-title{margin:0;font-size:24px;font-family:'Sora';font-weight:700;color:#0a1a3a}.page-title span{color:#1a4fd6}.page-subtitle{font-size:12px;color:#7b8393}.modern-btn{height:38px;padding:0 16px;border-radius:999px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}.modern-card{border:none;border-radius:14px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.04);margin-bottom:16px}.modern-card .card-header{background:#fff;padding:10px 14px;border-bottom:1px solid #eceff3}.modern-card .card-body{padding:14px}.table-modern thead th{background:#0a1a3a!important;color:#fff;font-size:12px;padding:10px;border:none;white-space:nowrap}.table-modern tbody td{padding:9px 10px;font-size:12.5px;vertical-align:middle}.user-cell{display:flex;align-items:center;gap:8px}.user-avatar{width:28px;height:28px;border-radius:50%;background:#e6f1fb;color:#185fa5;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;text-transform:uppercase}.role-badge,.module-badge,.action-badge{display:inline-block;padding:4px 9px;border-radius:999px;font-size:10.5px;font-weight:700}.role-badge{background:#f0f2f8;color:#555}.module-badge{background:#eef3ff;color:#1a4fd6}.action-create{background:#eaf3de;color:#3b6d11}.action-update{background:#faeeda;color:#854f0b}.action-archive,.action-delete{background:#fcebeb;color:#a32d2d}.action-other{background:#eeedfe;color:#534ab7}.change-count{color:#854f0b;font-weight:600}.change-card{border:1px solid #e7ebf3;border-radius:12px;padding:12px;margin-bottom:10px}.change-field{font-weight:700;color:#0a1a3a}.old-value,.new-value{padding:8px 10px;border-radius:8px;white-space:pre-wrap;word-break:break-word}.old-value{background:#fff1f1;color:#842029}.new-value{background:#effaf1;color:#0f5132}.change-arrow{text-align:center;color:#6c757d;padding:3px}.modal-content{border:0;border-radius:18px}.pagination{gap:5px}.page-link{border-radius:8px;font-size:12px}@media(max-width:768px){.table{min-width:1050px}}
+</style>
 
-<h3 class="fw-bold mb-4">Activity Log</h3>
+<div class="page-header"><div><h3 class="page-title">Activity <span>Logs</span></h3><div class="page-subtitle">Complete audit trail of user and system activity</div></div><a href="{{ url_for('export_logs_excel') }}" class="btn btn-success modern-btn"><i class="ti ti-table-export"></i> Export</a></div>
 
-<!-- SEARCH BAR -->
-<form method="get" class="row mb-3">
-    <div class="col-md-4">
-        <input type="text" name="q" class="form-control" placeholder="Search user, action, table, record..." value="{{ request.args.get('q', '') }}">
+<div class="card modern-card"><div class="card-body"><form method="GET"><div class="row g-2"><div class="col-md-8"><input type="text" name="q" value="{{ request.args.get('q','') }}" class="form-control" placeholder="Search user, role, module, action, or record"></div><div class="col-md-2"><button class="btn btn-primary w-100">Search</button></div><div class="col-md-2"><a href="{{ url_for('activity_log_view') }}" class="btn btn-light border w-100">Clear</a></div></div></form></div></div>
+
+<div class="card modern-card"><div class="card-header"><strong>Activity Records</strong></div><div class="card-body p-0"><div class="table-responsive"><table class="table table-hover table-modern mb-0">
+<thead><tr><th>User</th><th>Role</th><th>Date & Time</th><th>Module</th><th>Action</th><th>Record ID</th><th>Record</th><th>Changes</th></tr></thead>
+<tbody>
+{% for log in logs %}
+<tr>
+    <td><div class="user-cell"><div class="user-avatar">{{ log.user[:2] }}</div><strong>{{ log.user }}</strong></div></td>
+    <td><span class="role-badge">{{ log.user_role|title }}</span></td>
+    <td>{{ log.timestamp.strftime('%b %d, %Y %I:%M %p') if log.timestamp else '—' }}</td>
+    <td><span class="module-badge">{{ log.module_display }}</span></td>
+    <td>{% set action_class = 'create' if log.action in ['CREATE','USER CREATION'] else ('update' if log.action in ['UPDATE','PASSWORD CHANGE'] else ('archive' if log.action in ['ARCHIVE','PERMANENT DELETE'] else 'other')) %}<span class="action-badge action-{{ action_class }}">{{ log.action }}</span></td>
+    <td>{{ log.record_id or '—' }}</td><td>{{ log.record_name or '—' }}</td>
+    <td>{% if log.change_rows %}<button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#logDetails{{ log.id }}"><i class="ti ti-list-details"></i> {{ log.change_rows|length }} field{{ '' if log.change_rows|length == 1 else 's' }}</button>{% else %}<span class="text-muted">No field changes</span>{% endif %}</td>
+</tr>
+{% else %}<tr><td colspan="8" class="text-center text-muted py-5">No activity logs found.</td></tr>{% endfor %}
+</tbody></table></div></div></div>
+
+{% for log in logs %}{% if log.change_rows %}
+<div class="modal fade" id="logDetails{{ log.id }}" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><div><h5 class="modal-title">{{ log.module_display }} — {{ log.action|title }}</h5><div class="small text-muted">Record ID {{ log.record_id or '—' }} · {{ log.record_name or 'Unknown record' }}</div></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+        <div class="row g-2 small mb-3"><div class="col-md-4"><strong>User:</strong> {{ log.user }} ({{ log.user_role }})</div><div class="col-md-4"><strong>Date:</strong> {{ log.timestamp.strftime('%b %d, %Y %I:%M %p') if log.timestamp else '—' }}</div><div class="col-md-4"><strong>Module:</strong> {{ log.module_display }}</div></div>
+        {% for change in log.change_rows %}<div class="change-card"><div class="change-field mb-2">{{ change.field }}</div><div class="old-value"><small>Previous Value</small><br>{{ change.old if change.old not in [none, ''] else '—' }}</div><div class="change-arrow"><i class="ti ti-arrow-down"></i></div><div class="new-value"><small>New Value</small><br>{{ change.new if change.new not in [none, ''] else '—' }}</div></div>{% endfor %}
     </div>
-    <div class="col-md-2">
-        <button class="btn btn-primary w-100">Search</button>
-    </div>
-</form>
+    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button></div>
+</div></div></div>
+{% endif %}{% endfor %}
 
-<!-- EXPORT TO EXCEL BUTTON -->
-<a href="/export-logs-excel" class="btn btn-success mb-3">Export to Excel</a>
-
-<div class="table-responsive">
-<table class="table table-bordered table-hover align-middle">
-    <thead class="table-dark text-center">
-        <tr>
-            <th>ID</th>
-            <th>User</th>
-            <th>Action</th>
-            <th>Table</th>
-            <th>Record</th>
-            <th>Timestamp</th>
-        </tr>
-    </thead>
-
-    {% set pretty = {
-        "barangay_id": "Barangay ID",
-        "clearance": "Clearance",
-        "indigency": "Indigency",
-        "good_moral": "Good Moral",
-        "first_job_seeker": "First Job Seeker"
-    } %}
-
-    <tbody>
-    {% for log in logs %}
-        <tr>
-            <td class="text-center">{{ log.id }}</td>
-            <td>{{ log.user }}</td>
-
-            <td class="text-center">
-                {% if log.action == "ADD" %}
-                    <span class="badge bg-success">ADD</span>
-                {% elif log.action == "UPDATE" %}
-                    <span class="badge bg-warning text-dark">UPDATE</span>
-                {% elif log.action == "DELETE" %}
-                    <span class="badge bg-danger">DELETE</span>
-                {% else %}
-                    <span class="badge bg-secondary">{{ log.action }}</span>
-                {% endif %}
-            </td>
-
-            <td>{{ pretty.get(log.table_name, log.table_name.replace('_', ' ').title()) }}</td>
-            <td>{{ log.record_name }}</td>
-            <td>{{ log.timestamp.strftime("%B %d, %Y %I:%M %p") }}</td>
-        </tr>
-    {% endfor %}
-    </tbody>
-</table>
-</div>
-
-<!-- Pagination -->
-<nav>
-    <ul class="pagination justify-content-center">
-
-        {% if page_obj.has_previous %}
-            <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ request.args.get('q', '') }}">
-                    Previous
-                </a>
-            </li>
-        {% endif %}
-
-        {% for num in range(1, page_obj.num_pages + 1) %}
-            <li class="page-item {% if num == page_obj.page %}active{% endif %}">
-                <a class="page-link" href="?page={{ num }}&q={{ request.args.get('q', '') }}">
-                    {{ num }}
-                </a>
-            </li>
-        {% endfor %}
-
-        {% if page_obj.has_next %}
-            <li class="page-item">
-                <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ request.args.get('q', '') }}">
-                    Next
-                </a>
-            </li>
-        {% endif %}
-
-    </ul>
-</nav>
-
+{% if page_obj.num_pages > 1 %}<nav><ul class="pagination justify-content-center">
+{% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ request.args.get('q','') }}">‹</a></li>{% endif %}
+{% for num in range(1,page_obj.num_pages+1) %}<li class="page-item {% if num==page_obj.page %}active{% endif %}"><a class="page-link" href="?page={{ num }}&q={{ request.args.get('q','') }}">{{ num }}</a></li>{% endfor %}
+{% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ request.args.get('q','') }}">›</a></li>{% endif %}
+</ul></nav>{% endif %}
 {% endblock %}

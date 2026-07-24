@@ -1,0 +1,69 @@
+TARGETED REVISION UPDATE
+========================
+
+1. BARANGAY ID
+- Barangay ID now prints as a standard front-and-back resident ID card.
+- Resident photo is optional.
+- Add and Edit support Open Camera, Upload Photo, preview, replacement, and removal.
+- Accepted formats: PNG, JPG/JPEG, WEBP; maximum size: 5 MB.
+- File extension, MIME type, size, and image signature are validated server-side.
+- A dedicated Administrator-only Barangay ID Designer was added under System Settings.
+- The active ID design controls logos, signature, front/back text, colors, backgrounds, and font.
+
+2. CERTIFICATE DESIGNER
+- Existing Certificate Template management was expanded into a complete designer.
+- Common header, footer, officials, captain, logos, signature, watermark image/text remain editable.
+- Primary/accent colors, border style, portrait/landscape layout, font, font size, margins, and line spacing are editable.
+- Certificate title and body are editable separately for Clearance, Indigency, Good Moral, and First Time Job Seeker.
+- Safe resident-data placeholders and a live preview are included.
+- Every generated certificate automatically uses the active design.
+
+3. HOUSEHOLD MATCHING
+- Household checking now uses the last name only; the address is no longer part of the search condition.
+- If several households share a last name, all matches are shown so the correct household can be selected.
+- Add Record now shows the matching household number and members before saving.
+- The user may use the match or create a separate household.
+- Server-side automatic matching remains active as a fallback.
+- Edit Record household controls remain available.
+
+4. DUPLICATE RESIDENT AND REQUIRED-FIELD PROTECTION
+- Add Record checks all resident/document records before saving.
+- Existing-resident and duplicate checking use the resident's name only, not the address.
+- The same person cannot have two non-archived records of the same document type.
+- A person may still receive different document types; the existing Resident profile and household are reused instead of creating a duplicate person.
+- The Add form clearly reports an existing resident, their household number, and their current document records.
+- Add and Edit validate required fields on both the browser and server.
+- Optional fields remain: middle name, suffix, receipt number, Barangay ID photo, phone number, and fields that only apply conditionally.
+- Proof of residency is required only when Registered Voter is set to No.
+- Invalid dates and a Length of Residency below one year are rejected.
+
+PRESERVATION
+- Existing document fields were retained; required/optional rules were added without removing any field.
+- Existing routes, dashboards, records, accounts, and password hashes were preserved.
+- Database changes are additive migrations only.
+
+DATABASE VERIFICATION
+- Barangay ID records: 4
+- Clearance records: 2
+- Indigency records: 2
+- Good Moral records: 1
+- First Job Seeker records: 2
+- Households: 7
+- Residents: 8
+- Users: 4
+- Counts preserved: PASS
+- Password hashes preserved: PASS
+- SQLite integrity and schema migration: PASS
+
+AUTOMATED TESTS
+- Original security/archive workflow: PASS
+- Optional ID photo upload and validation: PASS
+- Front/back ID generation: PASS
+- Barangay ID design save/use: PASS
+- Complete certificate design save/use: PASS
+- Household matching and shared household linkage: PASS
+- ID photo removal during Edit: PASS
+- Invalid image rejection: PASS
+- Required-field rejection on Add and Edit: PASS
+- Same-document duplicate blocking: PASS
+- Existing resident reuse across different document types: PASS

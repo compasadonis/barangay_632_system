@@ -1,110 +1,482 @@
 {% extends 'base.html' %}
 {% block content %}
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h3 class="fw-bold text-primary mb-1">Household Details</h3>
-            <p class="text-muted mb-0">Household Number: <strong>{{ household.household_no }}</strong></p>
-        </div>
-        <a href="{{ url_for('households_dashboard') }}" class="btn btn-secondary">Back</a>
-    </div>
+{% set ns = namespace(head_name='') %}
+{% for resident in residents %}
+{% if resident.relationship_to_head and resident.relationship_to_head|lower == 'head' %}
+{% set ns.head_name = resident.full_name %}
+{% endif %}
+{% endfor %}
 
-    <div class="row g-4 mb-4">
-        <div class="col-md-6">
-            <div class="card shadow-sm border-0 h-100" style="border-radius:18px;">
-                <div class="card-body">
-                    <h5 class="mb-3">Household Information</h5>
-                    <p><strong>Household Name:</strong> {{ household.household_name }}</p>
-                    <p><strong>Address:</strong> {{ household.address or '—' }}</p>
-                    <p><strong>Date Registered:</strong> {{ household.created_at.strftime('%Y-%m-%d') if household.created_at else '—' }}</p>
-                </div>
-            </div>
-        </div>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Sora:wght@500;600;700&display=swap');
+@import url('https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css');
 
-        <div class="col-md-6">
-            <div class="card shadow-sm border-0 h-100" style="border-radius:18px;">
-                <div class="card-body">
-                    <h5 class="mb-3">Household Summary</h5>
-                    <p><strong>Total Members:</strong> {{ residents|length }}</p>
-                    <p><strong>Total Transactions:</strong> {{ transactions|length }}</p>
-                </div>
-            </div>
-        </div>
-    </div>
+:root{
+--primary:#1a4fd6;
+--primary-dark:#1340b5;
+--dark:#0a1a3a;
+--border:#eceff3;
+--bg:#f7f8fb;
+}
 
-    <div class="card shadow-sm border-0 mb-4" style="border-radius:18px;">
-        <div class="card-header bg-white border-0 pt-3">
-            <h5 class="mb-0">Family Members</h5>
-        </div>
-        <div class="card-body">
-            {% if residents %}
-            <div class="table-responsive">
-                <table class="table table-bordered table-striped align-middle">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>Full Name</th>
-                            <th>Relationship</th>
-                            <th>Gender</th>
-                            <th>Phone Number</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for resident in residents %}
-                        <tr>
-                            <td>
-                                {{ resident.full_name }}
-                                {% if resident.is_household_head %}
-                                    <span class="badge bg-primary ms-2">Head</span>
-                                {% endif %}
-                            </td>
-                            <td>{{ resident.relationship_to_head or '—' }}</td>
-                            <td>{{ resident.gender or '—' }}</td>
-                            <td>{{ resident.phone_number or '—' }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-            <div class="alert alert-info mb-0">No residents found in this household.</div>
-            {% endif %}
-        </div>
-    </div>
+body{
+font-family:'DM Sans',sans-serif;
+background:var(--bg);
+}
 
-    <div class="card shadow-sm border-0" style="border-radius:18px;">
-        <div class="card-header bg-white border-0 pt-3">
-            <h5 class="mb-0">Family Transaction History</h5>
-        </div>
-        <div class="card-body">
-            {% if transactions %}
-            <div class="table-responsive">
-                <table class="table table-bordered table-striped align-middle">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>Date</th>
-                            <th>Resident Name</th>
-                            <th>Document Type</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for tx in transactions %}
-                        <tr>
-                            <td>{{ tx.date or '—' }}</td>
-                            <td>{{ tx.resident_name }}</td>
-                            <td>{{ tx.doc_type }}</td>
-                            <td>{{ tx.status or 'Issued' }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-            <div class="alert alert-info mb-0">No household transactions found.</div>
-            {% endif %}
-        </div>
-    </div>
+.container-fluid{
+padding:20px;
+}
+
+/* HEADER */
+
+.page-header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:18px;
+flex-wrap:wrap;
+gap:10px;
+}
+
+.page-title{
+margin:0;
+font-size:26px;
+font-family:'Sora';
+font-weight:700;
+color:var(--dark);
+}
+
+.page-title span{
+color:var(--primary);
+}
+
+.page-subtitle{
+font-size:13px;
+color:#7b8393;
+}
+
+.back-btn{
+height:38px;
+padding:0 18px;
+border-radius:999px;
+font-size:13px;
+font-weight:600;
+display:flex;
+align-items:center;
+gap:6px;
+}
+
+/* SUMMARY */
+
+.stats-grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+gap:14px;
+margin-bottom:16px;
+}
+
+.stat-card{
+background:#fff;
+border:none;
+border-radius:14px;
+padding:18px;
+box-shadow:0 2px 12px rgba(0,0,0,.04);
+}
+
+.stat-label{
+font-size:11px;
+font-weight:700;
+text-transform:uppercase;
+color:#7b8393;
+margin-bottom:8px;
+}
+
+.stat-value{
+font-size:30px;
+font-family:'Sora';
+font-weight:700;
+color:var(--dark);
+}
+
+.stat-text{
+font-size:14px;
+color:#334155;
+margin-top:8px;
+}
+
+/* CARD */
+
+.modern-card{
+border:none;
+border-radius:14px;
+overflow:hidden;
+box-shadow:0 2px 12px rgba(0,0,0,.04);
+margin-bottom:16px;
+}
+
+.modern-card .card-header{
+background:#fff;
+padding:12px 16px;
+border-bottom:1px solid var(--border);
+}
+
+.modern-card .card-header h5{
+margin:0;
+font-size:14px;
+font-weight:600;
+}
+
+.modern-card .card-body{
+padding:16px;
+}
+
+/* TABLE */
+
+.table{
+margin:0;
+}
+
+.table-modern thead th{
+background:var(--dark)!important;
+color:#fff;
+font-size:12px;
+padding:11px 14px;
+border:none;
+}
+
+.table-modern tbody td{
+padding:12px 14px;
+font-size:13px;
+vertical-align:middle;
+}
+
+.table-modern tbody tr:hover{
+background:#f8faff;
+}
+
+.badge-head{
+background:var(--primary);
+padding:5px 10px;
+font-size:11px;
+border-radius:999px;
+}
+
+.empty{
+padding:30px;
+text-align:center;
+color:#777;
+}
+
+.info-list{
+display:grid;
+gap:10px;
+}
+
+.info-item{
+display:flex;
+justify-content:space-between;
+border-bottom:1px solid var(--border);
+padding-bottom:8px;
+}
+
+.info-label{
+color:#7b8393;
+font-size:13px;
+}
+
+.info-value{
+font-weight:600;
+color:var(--dark);
+text-align:right;
+}
+
+@media(max-width:768px){
+
+.container-fluid{
+padding:14px;
+}
+
+.page-title{
+font-size:22px;
+}
+
+.table{
+min-width:850px;
+}
+
+.info-item{
+flex-direction:column;
+gap:4px;
+}
+
+}
+
+</style>
+
+
+<div class="container-fluid">
+
+<!-- HEADER -->
+
+<div class="page-header">
+
+<div>
+
+<h3 class="page-title">
+
+Household
+<span>Details</span>
+
+</h3>
+
+<div class="page-subtitle">
+Household Number • {{ household.household_no }}
+</div>
+
+</div>
+
+<a
+href="{{ url_for('households_dashboard') }}"
+class="btn btn-secondary back-btn">
+
+<i class="ti ti-arrow-left"></i>
+
+Back
+
+</a>
+
+</div>
+
+
+<!-- SUMMARY -->
+
+<div class="stats-grid">
+
+<div class="stat-card">
+
+<div class="stat-label">
+Household Information
+</div>
+
+<div class="info-list">
+
+<div class="info-item">
+<span class="info-label">Household Name</span>
+<span class="info-value">
+{{ household.household_name or '—' }}
+</span>
+</div>
+
+<div class="info-item">
+<span class="info-label">Head of Family</span>
+<span class="info-value">
+{{ household.head_of_family or ns.head_name or '—' }}
+</span>
+</div>
+
+<div class="info-item">
+<span class="info-label">Address</span>
+<span class="info-value">
+{{ household.address or '—' }}
+</span>
+</div>
+
+<div class="info-item">
+<span class="info-label">Registered</span>
+<span class="info-value">
+{{ household.created_at.strftime('%Y-%m-%d') if household.created_at else '—' }}
+</span>
+</div>
+
+</div>
+
+</div>
+
+
+<div class="stat-card">
+
+<div class="stat-label">
+Household Summary
+</div>
+
+<div class="stat-value">
+
+{{ residents|length }}
+
+</div>
+
+<div class="stat-text">
+Total Members
+</div>
+
+<div class="stat-value mt-3">
+
+{{ transactions|length }}
+
+</div>
+
+<div class="stat-text">
+Total Transactions
+</div>
+
+</div>
+
+</div>
+
+
+<!-- MEMBERS -->
+
+<div class="card modern-card">
+
+<div class="card-header">
+<h5>Family Members</h5>
+</div>
+
+<div class="card-body">
+
+{% if residents %}
+
+<div class="table-responsive">
+
+<table class="table table-modern">
+
+<thead>
+
+<tr>
+<th>Full Name</th>
+<th>Relationship</th>
+<th>Gender</th>
+<th>Phone Number</th>
+</tr>
+
+</thead>
+
+<tbody>
+
+{% for resident in residents %}
+
+<tr>
+
+<td>
+
+{{ resident.full_name or '—' }}
+
+{% if (
+household.head_of_family and resident.full_name == household.head_of_family
+) or (
+not household.head_of_family
+and resident.relationship_to_head
+and resident.relationship_to_head|lower == 'head'
+) %}
+
+<span class="badge badge-head ms-2">
+
+Head
+
+</span>
+
+{% endif %}
+
+</td>
+
+<td>{{ resident.relationship_to_head or '—' }}</td>
+
+<td>{{ resident.gender or '—' }}</td>
+
+<td>{{ resident.phone_number or '—' }}</td>
+
+</tr>
+
+{% endfor %}
+
+</tbody>
+
+</table>
+
+</div>
+
+{% else %}
+
+<div class="empty">
+
+No residents found
+
+</div>
+
+{% endif %}
+
+</div>
+
+</div>
+
+
+<!-- TRANSACTIONS -->
+
+<div class="card modern-card">
+
+<div class="card-header">
+<h5>Family Transaction History</h5>
+</div>
+
+<div class="card-body">
+
+{% if transactions %}
+
+<div class="table-responsive">
+
+<table class="table table-modern">
+
+<thead>
+
+<tr>
+<th>Date</th>
+<th>Resident Name</th>
+<th>Document Type</th>
+<th>Status</th>
+</tr>
+
+</thead>
+
+<tbody>
+
+{% for tx in transactions %}
+
+<tr>
+
+<td>{{ tx.date or '—' }}</td>
+
+<td>{{ tx.resident_name or '—' }}</td>
+
+<td>{{ tx.doc_type or '—' }}</td>
+
+<td>{{ tx.status or 'Issued' }}</td>
+
+</tr>
+
+{% endfor %}
+
+</tbody>
+
+</table>
+
+</div>
+
+{% else %}
+
+<div class="empty">
+
+No household transactions found
+
+</div>
+
+{% endif %}
+
+</div>
+
+</div>
+
 </div>
 
 {% endblock %}

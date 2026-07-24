@@ -1,353 +1,913 @@
 {% extends 'base.html' %}
 {% block content %}
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="mb-0">{{ title }}</h3>
-        <a href="{{ url_for('print_view', rtype=route_name) }}" class="btn btn-info">
-            🖨️ Print
-        </a>
-    </div>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Sora:wght@500;600;700&display=swap');
+@import url('https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css');
 
-    <div class="card mb-4">
-        <div class="card-header"><h5 class="mb-0">Search</h5></div>
-        <div class="card-body">
-            <form method="GET">
-                <div class="row g-2 align-items-end">
-                    <div class="col-md-6">
-                        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by first name, last name, address, household number...">
-                    </div>
-                    <div class="col-md-2">
-                        <button type="submit" class="btn btn-primary w-100">Search</button>
-                    </div>
-                    <div class="col-md-2">
-                        <a href="{{ url_for('view_' + route_name) }}" class="btn btn-secondary w-100">Clear</a>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>
+:root{
+--primary:#1a4fd6;
+--dark:#0a1a3a;
+--border:#eceff3;
+--bg:#f7f8fb;
+}
 
-    <div class="text-end mb-3">
-        <button class="btn btn-primary" id="toggleAddForm">+ Add Record</button>
-    </div>
+body{
+font-family:'DM Sans',sans-serif;
+background:var(--bg);
+}
 
-    <div class="card mb-4" id="addRecordForm" style="display:none;">
-        <div class="card-header"><h5 class="mb-0">Add New Record</h5></div>
-        <div class="card-body">
-            <form method="POST" action="{{ url_for('view_' + route_name) }}" id="recordForm">
-                <div class="row">
-                    {% for field in fields %}
-                    <div class="{{ field.col or 'col-md-4' }} mb-3" id="{{ field.name }}Div">
-                        <label class="form-label">
-                            {{ field.name.replace('_', ' ')|title }}
-                            {% if field.name != 'suffix' %}
-                                <span class="text-danger">*</span>
-                            {% endif %}
-                        </label>
+.container-fluid{
+padding:20px;
+}
 
-                        {% if field.type == 'select' %}
-                            <select
-                                name="{{ field.name }}"
-                                id="{{ field.name }}"
-                                class="form-control"
-                                {% if field.name != 'suffix' %}required{% endif %}
-                            >
-                                <option value="">Select {{ field.name.replace('_',' ')|title }}</option>
-                                {% for option in field.options %}
-                                    <option value="{{ option }}">{{ option }}</option>
-                                {% endfor %}
-                            </select>
-                        {% else %}
-                            <input
-                                type="{{ field.type }}"
-                                name="{{ field.name }}"
-                                id="{{ field.name }}"
-                                class="form-control"
-                                placeholder="{{ field.placeholder }}"
-                                value="{{ field.default or '' }}"
-                                {% if field.name != 'suffix' %}required{% endif %}
-                            >
-                        {% endif %}
-                    </div>
-                    {% endfor %}
-                </div>
+/* HEADER */
 
-                <input type="hidden" name="household_decision" id="household_decision" value="">
-                <input type="hidden" name="selected_household_id" id="selected_household_id" value="">
+.page-header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:18px;
+gap:10px;
+flex-wrap:wrap;
+}
 
-                <div class="border rounded p-3 mb-3 bg-light">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h6 class="mb-0">Household Matching</h6>
-                        <small class="text-muted">A household number will be automatically generated for new households.</small>
-                    </div>
-                    <div id="householdSuggestionBox" class="alert alert-secondary mb-0" style="display:none;"></div>
-                </div>
+.page-title{
+margin:0;
+font-size:24px;
+font-family:'Sora';
+font-weight:700;
+color:var(--dark);
+}
 
-                <button type="submit" class="btn btn-success">Add Record</button>
-            </form>
-        </div>
-    </div>
+.page-title span{
+color:var(--primary);
+}
 
-    <div class="card">
-        <div class="card-header"><h5 class="mb-0">Records List</h5></div>
-        <div class="card-body">
-            {% if records %}
-            <div class="table-responsive">
-                <table class="table table-bordered table-striped align-middle">
-                    <thead class="table-dark">
-                    <tr>
-                        {% if 'first_name' in headers or 'last_name' in headers %}
-                            <th>Full Name</th>
-                        {% endif %}
-                        {% for f in fields %}
-                            {% if f.name not in ['first_name','middle_name','last_name','suffix'] %}
-                                <th>{{ f.name.replace('_',' ')|title }}</th>
-                            {% endif %}
-                        {% endfor %}
-                        <th>Household No</th>
-                        {% if 'status' in headers %}<th>Status</th>{% endif %}
-                        <th>Actions</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {% for r in records %}
-                        <tr>
-                            {% if 'first_name' in headers or 'last_name' in headers %}
-                                <td>{{ r.full_name or r.name }}</td>
-                            {% endif %}
-                            {% for f in fields %}
-                                {% if f.name not in ['first_name','middle_name','last_name','suffix'] %}
-                                    <td>{{ r[f.name] }}</td>
-                                {% endif %}
-                            {% endfor %}
-                            <td>{{ r.household_no or '—' }}</td>
-                            {% if 'status' in headers %}
-                            <td>
-                                {% if r.status %}
-                                    <span class="badge bg-{{ 'danger' if r.status == 'Expired' else 'success' }}">{{ r.status }}</span>
-                                {% else %}—{% endif %}
-                            </td>
-                            {% endif %}
-                            <td>
-                                <a href="{{ url_for('edit_record', rtype=route_name, id=r['id']) }}" class="btn btn-sm btn-warning">Edit</a>
-                                <form action="{{ url_for('delete_record', rtype=route_name, id=r['id']) }}" method="POST" style="display:inline;">
-                                    <button class="btn btn-sm btn-danger" onclick="return confirm('Delete record?')">Delete</button>
-                                </form>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-                <div class="alert alert-info">No records found.</div>
-            {% endif %}
-        </div>
-    </div>
+.page-subtitle{
+font-size:12px;
+color:#7b8393;
+}
 
-    {% if page_obj.pages > 1 %}
-    <nav>
-        <ul class="pagination justify-content-center mt-3">
-            {% if page_obj.page > 1 %}
-            <li class="page-item"><a class="page-link" href="?page={{ page_obj.page - 1 }}&q={{ q }}">Previous</a></li>
-            {% endif %}
-            {% for p in range(1, page_obj.pages + 1) %}
-            <li class="page-item {% if p == page_obj.page %}active{% endif %}"><a class="page-link" href="?page={{ p }}&q={{ q }}">{{ p }}</a></li>
-            {% endfor %}
-            {% if page_obj.page < page_obj.pages %}
-            <li class="page-item"><a class="page-link" href="?page={{ page_obj.page + 1 }}&q={{ q }}">Next</a></li>
-            {% endif %}
-        </ul>
-    </nav>
-    {% endif %}
+/* BUTTON */
+
+.modern-btn,
+.add-btn{
+height:38px;
+padding:0 16px;
+border-radius:999px;
+font-size:13px;
+font-weight:600;
+display:flex;
+align-items:center;
+gap:6px;
+}
+
+/* CARD */
+
+.modern-card{
+border:none;
+border-radius:14px;
+overflow:hidden;
+box-shadow:0 2px 12px rgba(0,0,0,.04);
+margin-bottom:16px;
+}
+
+.modern-card .card-header{
+background:#fff;
+padding:10px 14px;
+border-bottom:1px solid var(--border);
+}
+
+.modern-card h5{
+margin:0;
+font-size:14px;
+font-weight:600;
+}
+
+.modern-card .card-body{
+padding:14px;
+}
+
+/* SEARCH */
+
+.form-control,
+.form-select{
+height:38px;
+border-radius:10px;
+font-size:13px;
+padding:6px 12px;
+}
+
+.form-control:focus,
+.form-select:focus{
+box-shadow:none;
+border-color:var(--primary);
+}
+
+.search-btn{
+height:38px;
+}
+
+/* ADD */
+
+#addRecordForm{
+display:none;
+}
+
+/* TABLE */
+
+.table{
+margin:0;
+}
+
+.table-modern thead th{
+background:var(--dark)!important;
+color:#fff;
+font-size:12px;
+padding:10px 12px;
+white-space:nowrap;
+}
+
+.table-modern tbody td{
+padding:8px 12px;
+font-size:13px;
+vertical-align:middle;
+}
+
+.table-modern tbody tr:hover{
+background:#f8faff;
+}
+
+/* ACTION */
+
+.action-group{
+display:flex;
+gap:5px;
+}
+
+.btn-action{
+width:32px;
+height:32px;
+padding:0;
+display:flex;
+align-items:center;
+justify-content:center;
+border-radius:8px;
+}
+
+/* PAGINATION */
+
+.pagination{
+gap:5px;
+margin-top:14px;
+}
+
+.page-link{
+padding:6px 10px;
+font-size:12px;
+border-radius:8px;
+}
+
+.page-item.active .page-link{
+background:var(--primary);
+border-color:var(--primary);
+}
+
+/* EMPTY */
+
+.empty{
+padding:30px;
+text-align:center;
+color:#777;
+}
+
+/* Optional Barangay ID camera/upload */
+.id-photo-picker{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1.5px dashed #c8d4ee;background:#f8faff;border-radius:12px;padding:12px}
+.id-photo-preview-wrap{width:96px;height:112px;border-radius:12px;overflow:hidden;border:1px solid #dbe3f2;background:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.id-photo-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#7b8393;text-align:center;font-size:11px;padding:8px}
+.id-photo-placeholder i{font-size:30px;color:#1a4fd6}.id-photo-preview{width:100%;height:100%;object-fit:cover;display:none}
+.id-photo-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1;min-width:220px}.id-photo-actions .btn{border-radius:999px;font-size:12px;font-weight:600;padding:8px 12px}
+.id-camera-panel{width:100%;border-top:1px solid #dbe3f2;padding-top:12px;margin-top:2px}.id-camera-panel video{display:block;width:min(100%,420px);max-height:300px;object-fit:cover;background:#111;border-radius:12px;margin-bottom:10px;transform:scaleX(-1)}
+.id-camera-controls{display:flex;gap:8px;flex-wrap:wrap}
+.household-match-card{border:1px solid #dbe3f2;background:#f8faff;border-radius:12px;padding:12px 14px;font-size:13px;color:#475467}
+.household-match-card strong{color:#0e2f8a}.household-match-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.resident-match-card{border:1px solid #dbe3f2;background:#fff;border-radius:12px;padding:12px 14px;font-size:13px;color:#475467}
+.resident-match-card strong{color:#0e2f8a}.resident-match-card.is-match{border-color:#90c2a5;background:#f1fbf5}.resident-match-card.is-duplicate{border-color:#e49a9a;background:#fff4f4;color:#8a1f1f}
+
+/* MOBILE */
+
+@media(max-width:768px){
+
+.container-fluid{
+padding:14px;
+}
+
+.page-title{
+font-size:20px;
+}
+
+.table{
+min-width:850px;
+}
+
+.modern-btn,
+.add-btn{
+width:100%;
+justify-content:center;
+}
+
+}
+
+</style>
+
+<div class="container-fluid">
+
+<div class="page-header">
+
+<div>
+
+{% set parts=title.rsplit(' ',1) %}
+
+<h3 class="page-title">
+
+{% if parts|length>1 %}
+{{ parts[0] }}
+<span>{{ parts[1] }}</span>
+{% else %}
+{{ title }}
+{% endif %}
+
+</h3>
+
+<div class="page-subtitle">
+Manage and view records
+</div>
+
+</div>
+
+{% if can_access('reports') %}<a
+href="{{ url_for('print_view',rtype=route_name) }}"
+class="btn btn-primary modern-btn">
+
+<i class="ti ti-printer"></i>
+
+Print
+
+</a>{% endif %}
+
+</div>
+
+
+<!-- SEARCH -->
+
+<div class="card modern-card">
+
+<div class="card-body">
+
+<form method="GET">
+
+<div class="row g-2">
+
+<div class="col-md-8">
+
+<input
+type="text"
+name="q"
+value="{{ q }}"
+class="form-control"
+placeholder="Search">
+
+</div>
+
+<div class="col-md-2">
+
+<button
+class="btn btn-primary search-btn w-100">
+
+Search
+
+</button>
+
+</div>
+
+<div class="col-md-2">
+
+<a
+href="{{ url_for('view_'+route_name) }}"
+class="btn btn-light border search-btn w-100">
+
+Clear
+
+</a>
+
+</div>
+
+</div>
+
+</form>
+
+</div>
+
+</div>
+
+
+<div class="text-end mb-2">
+
+<button
+class="btn btn-primary add-btn"
+id="toggleAddForm">
+
+<i class="ti ti-plus"></i>
+
+Add Record
+
+</button>
+
+</div>
+
+
+<!-- ADD -->
+
+<div
+class="card modern-card"
+id="addRecordForm">
+
+<div class="card-header">
+
+<h5>Add Record</h5>
+
+</div>
+
+<div class="card-body">
+
+<form method="POST" enctype="multipart/form-data" data-add-record-form>
+
+<div class="row">
+
+{% for field in fields %}
+
+<div class="{{ field.col or 'col-md-4' }} mb-2">
+
+<label class="form-label small">
+
+{{ field.name.replace('_',' ')|title }}
+{% if field.required %}<span class="text-danger">*</span>{% endif %}
+
+</label>
+
+{% if field.type=='select' %}
+
+<select
+name="{{ field.name }}"
+class="form-select"
+{% if field.required %}required{% endif %}>
+
+<option value="" disabled selected>Select {{ field.placeholder }}</option>
+
+{% for option in field.options %}
+
+<option value="{{ option }}">
+
+{{ option }}
+
+</option>
+
+{% endfor %}
+
+</select>
+
+{% elif field.type=='file' %}
+
+{% if route_name == 'barangay_id' and field.name == 'photo_file' %}
+<div class="id-photo-picker" data-photo-picker>
+  <div class="id-photo-preview-wrap">
+    <div class="id-photo-placeholder" data-photo-placeholder><i class="ti ti-user-square-rounded"></i><span>No photo selected</span></div>
+    <img class="id-photo-preview" data-photo-preview alt="Barangay ID photo preview">
+  </div>
+  <div class="id-photo-actions">
+    <button type="button" class="btn btn-primary btn-sm" data-open-camera><i class="ti ti-camera"></i> Open Camera</button>
+    <input type="file" name="photo_camera" accept="image/*" capture="user" class="d-none" data-photo-input data-camera-file>
+    <label class="btn btn-outline-primary btn-sm mb-0"><i class="ti ti-photo-up"></i> Upload Photo<input type="file" name="photo_upload" accept="image/png,image/jpeg,image/webp" class="d-none" data-photo-input></label>
+    <button type="button" class="btn btn-outline-secondary btn-sm" data-photo-remove disabled><i class="ti ti-x"></i> Remove</button>
+    <div class="form-text w-100">Optional. Use camera or upload JPG, PNG, or WEBP up to 5 MB.</div>
+  </div>
+  <div class="id-camera-panel" data-camera-panel hidden>
+    <video data-camera-video autoplay playsinline muted></video><canvas data-camera-canvas hidden></canvas>
+    <div class="id-camera-controls"><button type="button" class="btn btn-success btn-sm" data-capture-camera><i class="ti ti-camera-check"></i> Capture Photo</button><button type="button" class="btn btn-outline-secondary btn-sm" data-close-camera><i class="ti ti-x"></i> Close Camera</button></div>
+    <div class="form-text">Allow camera permission in your browser. Camera access works on localhost or HTTPS.</div>
+  </div>
+</div>
+{% endif %}
+
+{% else %}
+
+<input
+type="{{ field.type }}"
+name="{{ field.name }}"
+class="form-control"
+placeholder="{{ field.placeholder }}"
+{% if field.required %}required{% endif %}
+{% if field.name == 'length_of_residency' %}min="1"{% endif %}>
+
+{% endif %}
+
+</div>
+
+{% endfor %}
+
+</div>
+
+<input type="hidden" name="household_decision" value="" data-household-decision>
+<input type="hidden" name="selected_household_id" value="" data-selected-household>
+<input type="hidden" name="resident_id" value="" data-selected-resident>
+<div class="resident-match-card mb-3" data-resident-matcher>
+    <strong><i class="ti ti-user-search me-1"></i> Existing Resident Check</strong>
+    <div class="mt-1" data-resident-message>Enter the resident's name to check all records.</div>
+</div>
+<div class="household-match-card mb-3" data-household-matcher>
+    <strong><i class="ti ti-home-search me-1"></i> Household Matching</strong>
+    <div class="mt-1" data-household-message>Enter the last name to check for an existing household.</div>
+    <div class="household-match-actions" data-household-actions></div>
+</div>
+
+<button class="btn btn-success">
+
+Save
+
+</button>
+
+</form>
+
+</div>
+
+</div>
+
+
+<!-- RECORDS -->
+
+<div class="card modern-card">
+
+<div class="card-header">
+
+<h5>Records List</h5>
+
+</div>
+
+<div class="card-body">
+
+{% if records %}
+
+<div class="table-responsive">
+
+<table class="table table-modern">
+
+<thead>
+
+<tr>
+
+{% if route_name == 'barangay_id' %}<th>Photo</th>{% endif %}
+{% if 'first_name' in headers or 'last_name' in headers %}
+<th>Name</th>
+{% endif %}
+
+{% for f in fields %}
+{% if f.name not in ['first_name','middle_name','last_name','suffix'] and not f.table_hidden %}
+<th>{{ f.name.replace('_',' ')|title }}</th>
+{% endif %}
+{% endfor %}
+
+{% if route_name == 'clearance' %}
+<th>Valid Until</th>
+<th>Status</th>
+{% endif %}
+
+<th>Receipt No.</th>
+
+<th>Household</th>
+
+<th>Action</th>
+
+</tr>
+
+</thead>
+
+<tbody>
+
+{% for r in records %}
+
+<tr>
+
+{% if route_name == 'barangay_id' %}<td>{% if r.photo_path %}<img src="{{ url_for('static', filename=r.photo_path) }}" alt="Resident photo" style="width:42px;height:42px;object-fit:cover;border-radius:8px;border:1px solid #dbe3f2">{% else %}<span class="text-muted">—</span>{% endif %}</td>{% endif %}
+{% if 'first_name' in headers or 'last_name' in headers %}
+<td>{{ r.full_name or r.name }}</td>
+{% endif %}
+
+{% for f in fields %}
+{% if f.name not in ['first_name','middle_name','last_name','suffix'] and not f.table_hidden %}
+<td>{{ r[f.name] }}</td>
+{% endif %}
+{% endfor %}
+
+{% if route_name == 'clearance' %}
+<td>{{ r.valid_until or '—' }}</td>
+<td>
+{% if r.status == 'Expired' %}
+<span class="badge bg-danger">Expired</span>
+{% else %}
+<span class="badge bg-success">Valid</span>
+{% endif %}
+</td>
+{% endif %}
+
+<td>{{ r.receipt_number or '—' }}</td>
+
+<td>
+
+{{ r.household_no or '—' }}
+
+</td>
+
+<td>
+
+<div class="action-group">
+
+<a
+href="{{ url_for('certificate_print',rtype=route_name,id=r['id']) }}"
+class="btn btn-primary btn-action"
+title="Generate Certificate">
+
+<i class="ti ti-certificate"></i>
+
+</a>
+
+<a
+href="{{ url_for('receipt_number',rtype=route_name,id=r['id']) }}"
+class="btn btn-secondary btn-action"
+title="Receipt Number">
+
+<i class="ti ti-receipt"></i>
+
+</a>
+
+<a
+href="{{ url_for('edit_record',rtype=route_name,id=r['id']) }}"
+class="btn btn-warning btn-action">
+
+<i class="ti ti-edit"></i>
+
+</a>
+
+<form
+method="POST"
+action="{{ url_for('delete_record',rtype=route_name,id=r['id']) }}">
+
+<button
+class="btn btn-danger btn-action"
+title="Archive Record"
+onclick="return confirm('Archive this record? It can be restored from the Archive Dashboard.')">
+
+<i class="ti ti-archive"></i>
+
+</button>
+
+</form>
+
+</div>
+
+</td>
+
+</tr>
+
+{% endfor %}
+
+</tbody>
+
+</table>
+
+</div>
+
+{% else %}
+
+<div class="empty">
+
+No records found
+
+</div>
+
+{% endif %}
+
+</div>
+
+</div>
+
+
+{% if page_obj.pages>1 %}
+
+<nav>
+
+<ul class="pagination justify-content-center">
+
+{% for p in range(1,page_obj.pages+1) %}
+
+<li
+class="page-item {% if p==page_obj.page %}active{% endif %}">
+
+<a
+class="page-link"
+href="?page={{ p }}&q={{ q }}">
+
+{{ p }}
+
+</a>
+
+</li>
+
+{% endfor %}
+
+</ul>
+
+</nav>
+
+{% endif %}
+
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    const toggleBtn = document.getElementById('toggleAddForm');
-    const formCard = document.getElementById('addRecordForm');
-    const recordForm = document.getElementById('recordForm');
 
-    if (toggleBtn && formCard) {
-        toggleBtn.addEventListener('click', function() {
-            formCard.style.display = formCard.style.display === 'none' ? 'block' : 'none';
-            this.innerText = formCard.style.display === 'none' ? '+ Add Record' : '− Hide Form';
-        });
+const btn=
+document.getElementById(
+'toggleAddForm'
+);
+
+const form=
+document.getElementById(
+'addRecordForm'
+);
+
+btn.onclick=()=>{
+
+form.style.display=
+form.style.display==='block'
+?'none'
+:'block';
+
+};
+
+document.querySelectorAll('[data-add-record-form]').forEach((addForm) => {
+  const firstName = addForm.querySelector('[name="first_name"]');
+  const middleName = addForm.querySelector('[name="middle_name"]');
+  const lastName = addForm.querySelector('[name="last_name"]');
+  const suffix = addForm.querySelector('[name="suffix"]');
+  const residentMatcher = addForm.querySelector('[data-resident-matcher]');
+  const residentMessage = residentMatcher?.querySelector('[data-resident-message]');
+  const selectedResident = addForm.querySelector('[data-selected-resident]');
+  const saveButton = addForm.querySelector('button[type="submit"], button:not([type])');
+  const matcher = addForm.querySelector('[data-household-matcher]');
+  const message = matcher?.querySelector('[data-household-message]');
+  const actions = matcher?.querySelector('[data-household-actions]');
+  const decision = addForm.querySelector('[data-household-decision]');
+  const selected = addForm.querySelector('[data-selected-household]');
+  let requestNumber = 0;
+  let residentRequestNumber = 0;
+
+  function resetResidentCheck() {
+    selectedResident.value = '';
+    residentMatcher?.classList.remove('is-match', 'is-duplicate');
+    if (saveButton) saveButton.disabled = false;
+    if (residentMessage) residentMessage.textContent = 'Checking will run after the resident name is complete.';
+  }
+
+  async function checkResident() {
+    const submittedFirstName = (firstName?.value || '').trim();
+    const submittedLastName = (lastName?.value || '').trim();
+    selectedResident.value = '';
+    residentMatcher?.classList.remove('is-match', 'is-duplicate');
+    if (saveButton) saveButton.disabled = false;
+
+    if (!submittedFirstName || !submittedLastName) {
+      if (residentMessage) residentMessage.textContent = 'Enter the resident\'s first name and last name to check all records.';
+      return;
     }
 
-    const regSelect = document.getElementById('registered_voter');
-    const proofDiv = document.getElementById('nonreg_proofDiv');
-    const proofInput = document.getElementById('nonreg_proof');
+    const thisRequest = ++residentRequestNumber;
+    if (residentMessage) residentMessage.textContent = 'Checking existing resident and document records…';
+    const params = new URLSearchParams({
+      rtype: '{{ route_name }}',
+      first_name: submittedFirstName,
+      middle_name: (middleName?.value || '').trim(),
+      last_name: submittedLastName,
+      suffix: (suffix?.value || '').trim(),
+    });
 
-    function toggleProof() {
-        if (!regSelect || !proofDiv || !proofInput) return;
+    try {
+      const response = await fetch(`{{ url_for('resident_check') }}?${params.toString()}`, {headers:{'Accept':'application/json'}});
+      if (!response.ok) throw new Error('Resident check failed');
+      const data = await response.json();
+      if (thisRequest !== residentRequestNumber) return;
 
-        if (regSelect.value === 'Yes') {
-            proofInput.value = 'N/A';
-            proofInput.removeAttribute('required');
-            proofDiv.style.display = 'none';
-        } else {
-            if (proofInput.value === 'N/A') proofInput.value = '';
-            proofDiv.style.display = 'block';
-            proofInput.setAttribute('required', 'required');
-        }
+      const documentNames = [...new Set((data.documents || []).map(item => `${item.label} #${item.record_id}`))];
+      if (data.duplicate) {
+        residentMatcher?.classList.add('is-duplicate');
+        if (saveButton) saveButton.disabled = true;
+        if (residentMessage) residentMessage.textContent = `Duplicate blocked: this person already has ${data.duplicate.label} Record #${data.duplicate.record_id}. Edit the existing record instead.`;
+        return;
+      }
+
+      if (data.resident) {
+        selectedResident.value = String(data.resident.id);
+        residentMatcher?.classList.add('is-match');
+        const household = data.resident.household_no ? ` (${data.resident.household_no})` : '';
+        const existingDocuments = documentNames.length ? ` Existing records: ${documentNames.join(', ')}.` : '';
+        if (residentMessage) residentMessage.textContent = `Existing resident found: ${data.resident.name}${household}. The same resident profile will be reused.${existingDocuments}`;
+      } else {
+        if (residentMessage) residentMessage.textContent = 'No existing resident found. A new resident profile will be created when saved.';
+      }
+    } catch (error) {
+      if (residentMessage) residentMessage.textContent = 'Automatic resident check could not finish. The server will check again before saving.';
+    }
+  }
+
+  function button(label, className, handler) {
+    const element = document.createElement('button');
+    element.type = 'button';
+    element.className = `btn btn-sm ${className}`;
+    element.textContent = label;
+    element.addEventListener('click', handler);
+    return element;
+  }
+
+  function chooseNew() {
+    decision.value = 'new';
+    selected.value = '';
+    message.textContent = 'A new household number will be created for this resident.';
+    actions.replaceChildren(button('Check Again', 'btn-outline-primary', checkHousehold));
+  }
+
+  async function checkHousehold() {
+    const surname = (lastName?.value || '').trim();
+    decision.value = '';
+    selected.value = '';
+    actions.replaceChildren();
+    if (!surname) {
+      message.textContent = 'Enter the last name to check for an existing household.';
+      return;
     }
 
-    if (regSelect) {
-        toggleProof();
-        regSelect.addEventListener('change', toggleProof);
+    const thisRequest = ++requestNumber;
+    message.textContent = 'Checking household records…';
+    try {
+      const params = new URLSearchParams({last_name: surname});
+      const response = await fetch(`{{ url_for('household_suggestions') }}?${params.toString()}`, {headers:{'Accept':'application/json'}});
+      if (!response.ok) throw new Error('Household check failed');
+      const data = await response.json();
+      if (thisRequest !== requestNumber) return;
+      const matches = data.matches || [];
+      if (!matches.length) {
+        decision.value = 'new';
+        message.textContent = 'No matching household name found. A new household will be created.';
+        actions.replaceChildren(button('Create New Household', 'btn-primary', chooseNew));
+        return;
+      }
+
+      const selectMatch = (match) => {
+          decision.value = 'existing';
+          selected.value = String(match.id);
+          const memberNames = (match.members || []).map(member => member.name).filter(Boolean).join(', ');
+          message.textContent = `${match.household_no} — ${match.household_name} selected${match.address ? ` (${match.address})` : ''}${memberNames ? `. Members: ${memberNames}` : ''}`;
+      };
+
+      if (matches.length === 1) {
+        selectMatch(matches[0]);
+        actions.replaceChildren(
+          button('Use Matched Household', 'btn-success', () => selectMatch(matches[0])),
+          button('Create Separate Household', 'btn-outline-secondary', chooseNew)
+        );
+      } else {
+        message.textContent = `${matches.length} households use the last name “${surname}”. Select the correct household below.`;
+        const matchButtons = matches.map((match) => button(
+          `Use ${match.household_no}${match.address ? ` — ${match.address}` : ''}`,
+          'btn-success',
+          () => selectMatch(match)
+        ));
+        actions.replaceChildren(...matchButtons, button('Create Separate Household', 'btn-outline-secondary', chooseNew));
+      }
+    } catch (error) {
+      decision.value = '';
+      selected.value = '';
+      message.textContent = 'Automatic matching will run when the record is saved.';
     }
+  }
 
-    const lastNameInput = document.getElementById('last_name');
-    const addressInput = document.getElementById('address');
-    const suggestionBox = document.getElementById('householdSuggestionBox');
-    const householdDecision = document.getElementById('household_decision');
-    const selectedHouseholdId = document.getElementById('selected_household_id');
-
-    let hasExistingMatches = false;
-
-    function resetHouseholdDecision() {
-        householdDecision.value = '';
-        selectedHouseholdId.value = '';
-    }
-
-    async function checkHouseholdSuggestions() {
-        if (!lastNameInput || !addressInput || !suggestionBox) return;
-
-        const lastName = (lastNameInput.value || '').trim();
-        const address = (addressInput.value || '').trim();
-
-        resetHouseholdDecision();
-        hasExistingMatches = false;
-
-        if (!lastName || !address) {
-            suggestionBox.style.display = 'none';
-            return;
-        }
-
-        try {
-            const res = await fetch(`/api/household_suggestions?last_name=${encodeURIComponent(lastName)}&address=${encodeURIComponent(address)}`);
-            const data = await res.json();
-            const matches = data.matches || [];
-
-            if (!matches.length) {
-                suggestionBox.className = 'alert alert-secondary mb-0';
-                suggestionBox.innerHTML = `
-                    <div class="fw-semibold mb-1">No existing household found.</div>
-                    <div>The system will create a new household automatically when you save this record.</div>
-                    <div class="mt-2">
-                        <button type="button" class="btn btn-sm btn-primary" id="confirmNewHouseholdOnly">
-                            Create New Household
-                        </button>
-                    </div>
-                `;
-                suggestionBox.style.display = 'block';
-
-                const confirmBtn = document.getElementById('confirmNewHouseholdOnly');
-                if (confirmBtn) {
-                    confirmBtn.addEventListener('click', function() {
-                        householdDecision.value = 'new';
-                        selectedHouseholdId.value = '';
-                        suggestionBox.className = 'alert alert-success mb-0';
-                        suggestionBox.innerHTML = 'New household selected. This record can now be saved.';
-                    });
-                }
-                return;
-            }
-
-            hasExistingMatches = true;
-
-            const cards = matches.map(match => {
-                const members = (match.members || []).map(m =>
-                    `<li>${m.name} <span class="text-muted">(${m.relationship})</span></li>`
-                ).join('');
-
-                return `
-                    <div class="border rounded bg-white p-2 mb-2">
-                        <div><strong>${match.household_no}</strong> — ${match.household_name}</div>
-                        <div class="small text-muted mb-2">${match.address || ''}</div>
-                        <div class="small">Existing members:</div>
-                        <ul class="mb-2">${members || '<li>No members listed</li>'}</ul>
-                        <div class="btn-group btn-group-sm">
-                            <button type="button" class="btn btn-success select-household" data-household-id="${match.id}">
-                                Add to This Household
-                            </button>
-                            <button type="button" class="btn btn-outline-secondary create-new-household">
-                                Create New Household
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            suggestionBox.className = 'alert alert-warning mb-0';
-            suggestionBox.innerHTML = `
-                <div class="fw-semibold mb-2">Possible existing household found.</div>
-                <div class="mb-2">You must choose one option before saving:</div>
-                ${cards}
-            `;
-            suggestionBox.style.display = 'block';
-
-            suggestionBox.querySelectorAll('.select-household').forEach(btn => {
-                btn.addEventListener('click', function() {
-                    householdDecision.value = 'existing';
-                    selectedHouseholdId.value = this.dataset.householdId;
-                    suggestionBox.className = 'alert alert-success mb-0';
-                    suggestionBox.innerHTML = 'Existing household selected. This record can now be saved.';
-                });
-            });
-
-            suggestionBox.querySelectorAll('.create-new-household').forEach(btn => {
-                btn.addEventListener('click', function() {
-                    householdDecision.value = 'new';
-                    selectedHouseholdId.value = '';
-                    suggestionBox.className = 'alert alert-success mb-0';
-                    suggestionBox.innerHTML = 'New household selected. This record can now be saved.';
-                });
-            });
-
-        } catch (err) {
-            hasExistingMatches = false;
-            suggestionBox.className = 'alert alert-danger mb-0';
-            suggestionBox.innerHTML = 'Failed to load household suggestions. Please try again before saving.';
-            suggestionBox.style.display = 'block';
-            resetHouseholdDecision();
-        }
-    }
-
-    if (lastNameInput) {
-        lastNameInput.addEventListener('blur', checkHouseholdSuggestions);
-        lastNameInput.addEventListener('input', resetHouseholdDecision);
-    }
-
-    if (addressInput) {
-        addressInput.addEventListener('blur', checkHouseholdSuggestions);
-        addressInput.addEventListener('input', resetHouseholdDecision);
-    }
-
-    if (recordForm) {
-        recordForm.addEventListener('submit', function(e) {
-            const lastName = lastNameInput ? lastNameInput.value.trim() : '';
-            const address = addressInput ? addressInput.value.trim() : '';
-
-            if (lastName && address && !householdDecision.value) {
-                e.preventDefault();
-
-                if (suggestionBox) {
-                    suggestionBox.style.display = 'block';
-                    suggestionBox.className = 'alert alert-danger mb-0';
-                    suggestionBox.innerHTML = hasExistingMatches
-                        ? 'Please choose either "Add to This Household" or "Create New Household" before saving.'
-                        : 'Please confirm "Create New Household" before saving.';
-                }
-
-                alert('Please complete the household selection before saving.');
-                return false;
-            }
-        });
-    }
+  lastName?.addEventListener('blur', checkHousehold);
+  [firstName, middleName, lastName, suffix].forEach((input) => {
+    input?.addEventListener('input', resetResidentCheck);
+    input?.addEventListener('blur', checkResident);
+  });
 });
+
+document.querySelectorAll('[data-add-record-form]').forEach((addForm) => {
+  const voterField = addForm.querySelector('[name="registered_voter"]');
+  const proofField = addForm.querySelector('[name="nonreg_proof"]');
+  if (!voterField || !proofField) return;
+  const updateProofRequirement = () => {
+    const required = voterField.value === 'No';
+    proofField.required = required;
+    const label = proofField.closest('.mb-2')?.querySelector('label');
+    let marker = label?.querySelector('[data-conditional-required]');
+    if (required && label && !marker) {
+      marker = document.createElement('span');
+      marker.className = 'text-danger';
+      marker.dataset.conditionalRequired = 'true';
+      marker.textContent = ' *';
+      label.appendChild(marker);
+    } else if (!required && marker) {
+      marker.remove();
+    }
+  };
+  voterField.addEventListener('change', updateProofRequirement);
+  updateProofRequirement();
+});
+
+document.querySelectorAll('[data-photo-picker]').forEach((picker) => {
+  const inputs = [...picker.querySelectorAll('[data-photo-input]')];
+  const cameraFile = picker.querySelector('[data-camera-file]');
+  const preview = picker.querySelector('[data-photo-preview]');
+  const placeholder = picker.querySelector('[data-photo-placeholder]');
+  const removeBtn = picker.querySelector('[data-photo-remove]');
+  const openCameraBtn = picker.querySelector('[data-open-camera]');
+  const cameraPanel = picker.querySelector('[data-camera-panel]');
+  const cameraVideo = picker.querySelector('[data-camera-video]');
+  const cameraCanvas = picker.querySelector('[data-camera-canvas]');
+  const captureCameraBtn = picker.querySelector('[data-capture-camera]');
+  const closeCameraBtn = picker.querySelector('[data-close-camera]');
+  let objectUrl = null;
+  let mediaStream = null;
+
+  function stopCamera() {
+    if (mediaStream) mediaStream.getTracks().forEach(track => track.stop());
+    mediaStream = null;
+    if (cameraVideo) cameraVideo.srcObject = null;
+    if (cameraPanel) cameraPanel.hidden = true;
+  }
+  function showPreview(file) {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(file);
+    preview.src = objectUrl;
+    preview.style.display = 'block';
+    placeholder.style.display = 'none';
+    removeBtn.disabled = false;
+  }
+  function clearPhoto() {
+    inputs.forEach(input => { input.value = ''; });
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = null;
+    preview.removeAttribute('src');
+    preview.style.display = 'none';
+    placeholder.style.display = 'flex';
+    removeBtn.disabled = true;
+    stopCamera();
+  }
+  inputs.forEach((input) => input.addEventListener('change', () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    inputs.filter(other => other !== input).forEach(other => { other.value = ''; });
+    if (file.size > 5 * 1024 * 1024) { alert('Photo must not exceed 5 MB.'); clearPhoto(); return; }
+    showPreview(file);
+  }));
+  openCameraBtn?.addEventListener('click', async () => {
+    stopCamera();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { cameraFile?.click(); return; }
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}, audio:false});
+      cameraVideo.srcObject = mediaStream;
+      cameraPanel.hidden = false;
+      await cameraVideo.play();
+    } catch (error) {
+      alert('Camera could not be opened. Allow camera permission or choose Upload Photo.');
+      cameraFile?.click();
+    }
+  });
+  captureCameraBtn?.addEventListener('click', () => {
+    if (!mediaStream || !cameraVideo.videoWidth) return;
+    cameraCanvas.width = cameraVideo.videoWidth;
+    cameraCanvas.height = cameraVideo.videoHeight;
+    const context = cameraCanvas.getContext('2d');
+    context.translate(cameraCanvas.width, 0); context.scale(-1, 1);
+    context.drawImage(cameraVideo, 0, 0, cameraCanvas.width, cameraCanvas.height);
+    cameraCanvas.toBlob((blob) => {
+      if (!blob) return;
+      const file = new File([blob], `barangay-id-${Date.now()}.jpg`, {type:'image/jpeg'});
+      const transfer = new DataTransfer(); transfer.items.add(file); cameraFile.files = transfer.files;
+      inputs.filter(other => other !== cameraFile).forEach(other => { other.value = ''; });
+      showPreview(file); stopCamera();
+    }, 'image/jpeg', .9);
+  });
+  closeCameraBtn?.addEventListener('click', stopCamera);
+  removeBtn?.addEventListener('click', clearPhoto);
+  window.addEventListener('beforeunload', stopCamera);
+});
+
 </script>
 
 {% endblock %}

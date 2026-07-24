@@ -1,86 +1,466 @@
 {% extends 'base.html' %}
 {% block content %}
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="fw-bold text-primary mb-0">Household Dashboard</h3>
-    </div>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Sora:wght@500;600;700&display=swap');
+@import url('https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css');
 
-    <div class="row g-3 mb-4">
-        <div class="col-md-6">
-            <div class="card shadow-sm border-0 p-3" style="border-radius: 18px;">
-                <h6 class="text-muted mb-1">Total Households</h6>
-                <h2 class="fw-bold mb-0">{{ total_households }}</h2>
-            </div>
-        </div>
-        <div class="col-md-6">
-            <div class="card shadow-sm border-0 p-3" style="border-radius: 18px;">
-                <h6 class="text-muted mb-1">Total Residents</h6>
-                <h2 class="fw-bold mb-0">{{ total_members }}</h2>
-            </div>
-        </div>
-    </div>
+:root{
+--primary:#1a4fd6;
+--primary-dark:#1340b5;
+--dark:#0a1a3a;
+--border:#eceff3;
+--bg:#f7f8fb;
+}
 
-    <div class="card shadow-sm border-0 mb-4" style="border-radius: 18px;">
-        <div class="card-body">
-            <form method="GET">
-                <div class="row g-2">
-                    <div class="col-md-10">
-                        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by household number, household name, or address">
-                    </div>
-                    <div class="col-md-2">
-                        <button class="btn btn-primary w-100">Search</button>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>
+body{
+font-family:'DM Sans',sans-serif;
+background:var(--bg);
+}
 
-    <div class="card shadow-sm border-0" style="border-radius: 18px;">
-        <div class="card-header bg-white border-0 pt-3">
-            <h5 class="mb-0">Household List</h5>
-        </div>
-        <div class="card-body">
-            {% if households %}
-            <div class="table-responsive">
-                <table class="table table-bordered table-striped align-middle">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>Household No.</th>
-                            <th>Head of Household</th>
-                            <th>Address</th>
-                            <th>Total Members</th>
-                            <th>Total Transactions</th>
-                            <th>Date Registered</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for hh in households %}
-                        <tr>
-                            <td>
-                                <a href="{{ url_for('household_details', household_id=hh.id) }}" class="fw-bold text-decoration-none">
-                                    {{ hh.household_no }}
-                                </a>
-                            </td>
-                            <td>{{ hh.head_name }}</td>
-                            <td>{{ hh.address }}</td>
-                            <td>{{ hh.member_count }}</td>
-                            <td>{{ hh.transaction_count }}</td>
-                            <td>{{ hh.created_at or '—' }}</td>
-                            <td>
-                                <a href="{{ url_for('household_details', household_id=hh.id) }}" class="btn btn-sm btn-primary">View</a>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-            <div class="alert alert-info mb-0">No household records found.</div>
-            {% endif %}
-        </div>
-    </div>
+.container-fluid{
+padding:20px;
+}
+
+/* HEADER */
+
+.page-header{
+margin-bottom:18px;
+}
+
+.page-title{
+margin:0;
+font-size:26px;
+font-family:'Sora';
+font-weight:700;
+color:var(--dark);
+}
+
+.page-title span{
+color:var(--primary);
+}
+
+.page-subtitle{
+font-size:12px;
+color:#7b8393;
+}
+
+/* STATS */
+
+.stats-grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+gap:14px;
+margin-bottom:16px;
+}
+
+.stat-card{
+background:#fff;
+border:none;
+border-radius:14px;
+padding:18px;
+box-shadow:0 2px 12px rgba(0,0,0,.04);
+}
+
+.stat-label{
+font-size:11px;
+font-weight:700;
+color:#7b8393;
+text-transform:uppercase;
+margin-bottom:8px;
+}
+
+.stat-value{
+font-family:'Sora';
+font-size:32px;
+font-weight:700;
+color:var(--dark);
+}
+
+/* CARD */
+
+.modern-card{
+border:none;
+border-radius:14px;
+overflow:hidden;
+box-shadow:0 2px 12px rgba(0,0,0,.04);
+margin-bottom:16px;
+}
+
+.modern-card .card-header{
+background:#fff;
+padding:12px 16px;
+border-bottom:1px solid var(--border);
+}
+
+.modern-card h5{
+margin:0;
+font-size:14px;
+font-weight:600;
+}
+
+.modern-card .card-body{
+padding:16px;
+}
+
+/* SEARCH */
+
+.form-control{
+height:40px;
+border-radius:10px;
+font-size:13px;
+padding:0 14px;
+}
+
+.form-control:focus{
+box-shadow:none;
+border-color:var(--primary);
+}
+
+.search-btn,
+.clear-btn{
+
+height:40px;
+
+width:100%;
+
+display:flex;
+
+align-items:center;
+
+justify-content:center;
+
+border-radius:10px;
+
+font-size:13px;
+
+font-weight:600;
+
+}
+
+.search-btn{
+background:var(--primary);
+border:none;
+}
+
+.search-btn:hover{
+background:var(--primary-dark);
+}
+
+.clear-btn{
+background:#f6f7f9;
+border:1px solid #dee2e6;
+color:#444;
+text-decoration:none;
+}
+
+.clear-btn:hover{
+background:#eceff3;
+color:#444;
+}
+
+/* TABLE */
+
+.table{
+margin:0;
+}
+
+.table-modern thead th{
+background:var(--dark)!important;
+color:#fff;
+padding:10px 12px;
+font-size:12px;
+border:none;
+}
+
+.table-modern tbody td{
+padding:10px 12px;
+font-size:13px;
+vertical-align:middle;
+}
+
+.table-modern tbody tr:hover{
+background:#f8faff;
+}
+
+/* VIEW */
+
+.btn-view{
+height:34px;
+min-width:75px;
+
+display:inline-flex;
+
+align-items:center;
+
+justify-content:center;
+
+border-radius:8px;
+
+font-size:12px;
+
+font-weight:600;
+}
+
+/* EMPTY */
+
+.empty{
+padding:28px;
+text-align:center;
+color:#777;
+}
+
+@media(max-width:768px){
+
+.container-fluid{
+padding:14px;
+}
+
+.page-title{
+font-size:22px;
+}
+
+.table{
+min-width:900px;
+}
+
+}
+
+</style>
+
+
+<div class="container-fluid">
+
+<!-- HEADER -->
+
+<div class="page-header">
+
+<h3 class="page-title">
+
+Household
+<span>Dashboard</span>
+
+</h3>
+
+<div class="page-subtitle">
+
+Manage and view household records
+
+</div>
+
+</div>
+
+
+<!-- STATS -->
+
+<div class="stats-grid">
+
+<div class="stat-card">
+
+<div class="stat-label">
+
+Total Households
+
+</div>
+
+<div class="stat-value">
+
+{{ total_households }}
+
+</div>
+
+</div>
+
+
+<div class="stat-card">
+
+<div class="stat-label">
+
+Total Residents
+
+</div>
+
+<div class="stat-value">
+
+{{ total_members }}
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- SEARCH -->
+
+<div class="card modern-card">
+
+<div class="card-body">
+
+<form method="GET">
+
+<div class="row g-2 align-items-center">
+
+<div class="col-md-8">
+
+<input
+type="text"
+name="q"
+value="{{ q }}"
+class="form-control"
+placeholder="Search">
+
+</div>
+
+<div class="col-md-2 d-flex">
+
+<button
+type="submit"
+class="btn btn-primary search-btn">
+
+Search
+
+</button>
+
+</div>
+
+<div class="col-md-2 d-flex">
+
+<a
+href="{{ url_for('households_dashboard') }}"
+class="clear-btn">
+
+Clear
+
+</a>
+
+</div>
+
+</div>
+
+</form>
+
+</div>
+
+</div>
+
+
+<!-- TABLE -->
+
+<div class="card modern-card">
+
+<div class="card-header">
+
+<h5>Household List</h5>
+
+</div>
+
+<div class="card-body">
+
+{% if households %}
+
+<div class="table-responsive">
+
+<table class="table table-modern">
+
+<thead>
+
+<tr>
+
+<th>Household No</th>
+<th>Family Name</th>
+<th>Address</th>
+<th>Members</th>
+<th>Transactions</th>
+<th>Date Registered</th>
+<th>Action</th>
+
+</tr>
+
+</thead>
+
+<tbody>
+
+{% for hh in households %}
+
+{% set full_name = hh.head_name or '' %}
+{% set parts = full_name.split() %}
+{% set suffixes=['Jr.','Sr.','II','III','IV','V'] %}
+
+<tr>
+
+<td>
+
+{% if can_access('residents') %}<a
+href="{{ url_for('household_details', household_id=hh.id) }}"
+class="fw-bold text-decoration-none">
+
+{{ hh.household_no }}
+
+</a>{% else %}<strong>{{ hh.household_no }}</strong>{% endif %}
+
+</td>
+
+<td>
+
+{% if parts %}
+
+{% if parts[-1] in suffixes %}
+{{ parts[-2] if parts|length >= 2 else parts[-1] }}
+{% else %}
+{{ parts[-1] }}
+{% endif %}
+
+{% else %}
+—
+{% endif %}
+
+</td>
+
+<td>{{ hh.address or '—' }}</td>
+
+<td>{{ hh.member_count or 0 }}</td>
+
+<td>{{ hh.transaction_count or 0 }}</td>
+
+<td>{{ hh.created_at or '—' }}</td>
+
+<td>
+
+{% if can_access('residents') %}<a
+href="{{ url_for('household_details', household_id=hh.id) }}"
+class="btn btn-primary btn-view">
+
+View
+
+</a>{% else %}<span class="text-muted small">Restricted</span>{% endif %}
+
+</td>
+
+</tr>
+
+{% endfor %}
+
+</tbody>
+
+</table>
+
+</div>
+
+{% else %}
+
+<div class="empty">
+
+No household records found
+
+</div>
+
+{% endif %}
+
+</div>
+
+</div>
+
 </div>
 
 {% endblock %}
