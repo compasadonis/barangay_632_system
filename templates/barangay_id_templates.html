@@ -36,7 +36,6 @@
     <div class="mb-3"><label class="form-label">Back Body</label><textarea class="form-control id-input" id="back_text" name="back_text" rows="5">{{ id_template.back_text or '' }}</textarea></div>
     <div class="mb-3"><label class="form-label">Emergency / Contact Text</label><textarea class="form-control id-input" id="emergency_text" name="emergency_text" rows="3">{{ id_template.emergency_text or '' }}</textarea></div>
     <div class="mb-3"><label class="form-label">Back Footer</label><textarea class="form-control id-input" id="footer_text" name="footer_text" rows="2">{{ id_template.footer_text or '' }}</textarea></div>
-    <div class="mb-3"><label class="form-label">Barangay Captain</label><input class="form-control id-input" id="captain_name" name="captain_name" value="{{ id_template.captain_name or '' }}" maxlength="200"></div>
 
     <div class="section-label">Colors & Typography</div>
     <div class="row g-3">
@@ -65,7 +64,7 @@
         <div class="back-heading" id="previewBackHeading"></div>
         <div class="back-copy" id="previewBackText"></div>
         <div class="back-emergency"><strong>In case of emergency:</strong><br><span id="previewEmergency"></span><br>Resident Contact: 0912 345 6789</div>
-        <div class="back-signatures"><div><div class="back-line">Cardholder's Signature</div></div><div><img id="previewSignature" style="height:28px;max-width:110px;object-fit:contain;{% if not id_template.signature_image %}display:none{% endif %}" {% if id_template.signature_image %}src="{{ url_for('static', filename=id_template.signature_image) }}"{% endif %} alt=""><div class="back-line" id="previewCaptain"></div><div>Punong Barangay</div></div></div>
+        <div class="back-signatures"><div><div class="back-line">Cardholder's Signature</div></div><div><img id="previewSignature" style="height:28px;max-width:110px;object-fit:contain;{% if not id_template.signature_image %}display:none{% endif %}" {% if id_template.signature_image %}src="{{ url_for('static', filename=id_template.signature_image) }}"{% endif %} alt=""><div class="back-line">Barangay Captain</div></div></div>
         <div class="back-footer" id="previewIdFooter"></div>
       </section>
     </div>
@@ -75,7 +74,7 @@
 <script>
 function value(id){return document.getElementById(id)?.value||''}
 function syncIdPreview(){
-  ['HeaderLine','CityLine','BarangayLine','IdTitle','BackHeading','BackText','Emergency','Captain'].forEach(name=>{const source={HeaderLine:'header_line',CityLine:'city_line',BarangayLine:'barangay_line',IdTitle:'id_title',BackHeading:'back_heading',BackText:'back_text',Emergency:'emergency_text',Captain:'captain_name'}[name];document.getElementById(`preview${name}`).textContent=value(source)});
+  ['HeaderLine','CityLine','BarangayLine','IdTitle','BackHeading','BackText','Emergency'].forEach(name=>{const source={HeaderLine:'header_line',CityLine:'city_line',BarangayLine:'barangay_line',IdTitle:'id_title',BackHeading:'back_heading',BackText:'back_text',Emergency:'emergency_text'}[name];document.getElementById(`preview${name}`).textContent=value(source)});
   document.getElementById('previewIdFooter').textContent=value('footer_text');
   [document.getElementById('idFront'),document.getElementById('idBack')].forEach(card=>{card.style.setProperty('--primary',value('primary_color'));card.style.setProperty('--secondary',value('secondary_color'));card.style.setProperty('--accent',value('accent_color'));card.style.fontFamily=value('font_family')});
   document.getElementById('idFront').style.setProperty('--front',value('front_background'));

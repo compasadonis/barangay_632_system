@@ -408,13 +408,38 @@ name="{{ field.name }}"
 class="form-control"
 placeholder="{{ field.placeholder }}"
 {% if field.required %}required{% endif %}
-{% if field.name == 'length_of_residency' %}min="1"{% endif %}>
+{% if field.name == 'length_of_residency' %}min="1"{% endif %}
+{% if field.name == 'address' %}list="addressSuggestions_{{ loop.index }}" autocomplete="off" data-address-input{% endif %}>
+
+{% if field.name == 'address' %}
+<datalist id="addressSuggestions_{{ loop.index }}" data-address-datalist></datalist>
+{% endif %}
 
 {% endif %}
 
 </div>
 
 {% endfor %}
+
+<div class="col-md-4 mb-2" data-receipt-toggle-wrap>
+
+<label class="form-label small d-flex align-items-center justify-content-between">
+<span>Receipt Number <span class="text-muted">(optional)</span></span>
+<span class="form-check form-switch m-0">
+<input class="form-check-input" type="checkbox" role="switch" id="receiptNumberSwitch" data-receipt-switch>
+</span>
+</label>
+
+<input
+type="text"
+name="receipt_number"
+class="form-control"
+placeholder="Receipt Number"
+maxlength="100"
+disabled
+data-receipt-input>
+
+</div>
 
 </div>
 
@@ -671,6 +696,23 @@ document.querySelectorAll('[data-add-record-form]').forEach((addForm) => {
   let requestNumber = 0;
   let residentRequestNumber = 0;
 
+  // --- Address autocomplete suggestion (Brgy 632, Zone 64, Sta. Mesa, Manila) ---
+  const addressInput = addForm.querySelector('[data-address-input]');
+  const addressDatalist = addForm.querySelector('[data-address-datalist]');
+  if (addressInput && addressDatalist) {
+    const BARANGAY_ADDRESS_SUFFIX = 'Brgy. 632, Zone 64, Sta. Mesa, Manila';
+    addressInput.addEventListener('input', () => {
+      const raw = addressInput.value.trim();
+      addressDatalist.innerHTML = '';
+      if (!raw) return;
+      // Don't suggest if the resident already typed barangay/zone/city info themselves
+      if (/brgy|barangay|zone\s*64|sta\.?\s*mesa|manila/i.test(raw)) return;
+      const option = document.createElement('option');
+      option.value = `${raw}, ${BARANGAY_ADDRESS_SUFFIX}`;
+      addressDatalist.appendChild(option);
+    });
+  }
+
   function resetResidentCheck() {
     selectedResident.value = '';
     residentMatcher?.classList.remove('is-match', 'is-duplicate');
@@ -804,6 +846,18 @@ document.querySelectorAll('[data-add-record-form]').forEach((addForm) => {
     input?.addEventListener('input', resetResidentCheck);
     input?.addEventListener('blur', checkResident);
   });
+});
+
+document.querySelectorAll('[data-add-record-form]').forEach((addForm) => {
+  const receiptSwitch = addForm.querySelector('[data-receipt-switch]');
+  const receiptInput = addForm.querySelector('[data-receipt-input]');
+  if (receiptSwitch && receiptInput) {
+    receiptSwitch.addEventListener('change', () => {
+      const enabled = receiptSwitch.checked;
+      receiptInput.disabled = !enabled;
+      if (!enabled) receiptInput.value = '';
+    });
+  }
 });
 
 document.querySelectorAll('[data-add-record-form]').forEach((addForm) => {

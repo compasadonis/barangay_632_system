@@ -31,7 +31,11 @@
                            class="form-control"
                            value="{{ record[field.name] or '' }}"
                            {% if field.required %}required{% endif %}
-                           {% if field.name == 'length_of_residency' %}min="1"{% endif %}>
+                           {% if field.name == 'length_of_residency' %}min="1"{% endif %}
+                           {% if field.name == 'address' %}list="addressSuggestionsEdit" autocomplete="off" data-address-input{% endif %}>
+                    {% if field.name == 'address' %}
+                    <datalist id="addressSuggestionsEdit" data-address-datalist></datalist>
+                    {% endif %}
                 {% endif %}
             </div>
             {% endfor %}
@@ -91,6 +95,21 @@ document.addEventListener('DOMContentLoaded', function() {
     const currentHouseholdId = document.getElementById('current_household_id');
 
     const originalLastName = (lastNameInput?.value || '').trim().toLowerCase();
+
+    const addressInput = document.querySelector('[data-address-input]');
+    const addressDatalist = document.querySelector('[data-address-datalist]');
+    if (addressInput && addressDatalist) {
+        const BARANGAY_ADDRESS_SUFFIX = 'Brgy. 632, Zone 64, Sta. Mesa, Manila';
+        addressInput.addEventListener('input', () => {
+            const raw = addressInput.value.trim();
+            addressDatalist.innerHTML = '';
+            if (!raw) return;
+            if (/brgy|barangay|zone\s*64|sta\.?\s*mesa|manila/i.test(raw)) return;
+            const option = document.createElement('option');
+            option.value = `${raw}, ${BARANGAY_ADDRESS_SUFFIX}`;
+            addressDatalist.appendChild(option);
+        });
+    }
 
     function keepCurrent() {
         householdDecision.value = 'keep';

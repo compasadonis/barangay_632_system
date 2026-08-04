@@ -383,10 +383,6 @@ Clear
 
 {% for hh in households %}
 
-{% set full_name = hh.head_name or '' %}
-{% set parts = full_name.split() %}
-{% set suffixes=['Jr.','Sr.','II','III','IV','V'] %}
-
 <tr>
 
 <td>
@@ -402,19 +398,7 @@ class="fw-bold text-decoration-none">
 </td>
 
 <td>
-
-{% if parts %}
-
-{% if parts[-1] in suffixes %}
-{{ parts[-2] if parts|length >= 2 else parts[-1] }}
-{% else %}
-{{ parts[-1] }}
-{% endif %}
-
-{% else %}
-—
-{% endif %}
-
+{{ hh.household_name or '—' }}
 </td>
 
 <td>{{ hh.address or '—' }}</td>

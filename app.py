@@ -386,7 +386,7 @@ def make_fields_from_model(Model, rtype=None):
 
         if column_is_date(c):
             itype = "date"
-            default = datetime.utcnow().date().isoformat()
+            default = datetime.now(timezone.utc).date().isoformat()
         elif column_is_numeric(c):
             itype = "number"
             default = ""
@@ -550,7 +550,7 @@ def add_calendar_months(value, months):
 def apply_record_validity(record, today=None):
     if not getattr(record, "date_issued", None):
         return
-    today = today or datetime.utcnow().date()
+    today = today or datetime.now(timezone.utc).date()
     if isinstance(record, Clearance):
         record.valid_until = add_calendar_months(record.date_issued, 6)
         record.status = "Expired" if today > record.valid_until else "Valid"
@@ -1244,7 +1244,7 @@ def init_db(app):
         active_certificate_template()
         active_barangay_id_template()
 
-        today = datetime.utcnow().date()
+        today = datetime.now(timezone.utc).date()
         for clearance in Clearance.query.all():
             if clearance.date_issued:
                 clearance.valid_until = add_calendar_months(clearance.date_issued, 6)
@@ -1625,6 +1625,7 @@ def create_app():
             household_rows.append({
                 "id": hh.id,
                 "household_no": hh.household_no,
+                "household_name": hh.household_name or "—",
                 "head_name": head.full_name if head else (hh.household_name or "—"),
                 "address": hh.address or "—",
                 "member_count": len(residents),
@@ -1709,6 +1710,12 @@ def create_app():
                             pass
                     setattr(obj, colname, val)
 
+                receipt_number = (data.get("receipt_number") or "").strip()
+                if len(receipt_number) > 100:
+                    flash("Receipt number must be 100 characters or fewer.", "danger")
+                    return redirect(request.url)
+                obj.receipt_number = receipt_number or None
+
                 if prefix == "barangay_id":
                     try:
                         uploaded_photo = selected_id_photo(request.files)
@@ -1761,7 +1768,7 @@ def create_app():
                 )
 
             records_orm = qry.order_by(Model.id.desc()).all()
-            today = datetime.utcnow().date()
+            today = datetime.now(timezone.utc).date()
             for r in records_orm:
                 apply_record_validity(r, today=today)
             db.session.commit()
@@ -1978,7 +1985,7 @@ def create_app():
         previous_values = snapshot_record(record)
         record_display = getattr(record, "full_name", None) or best_display(record)
 
-        record.archived_at = datetime.utcnow()
+        record.archived_at = datetime.now(timezone.utc)
         record.archived_by = session.get("username")
         db.session.commit()
 
@@ -2034,7 +2041,7 @@ def create_app():
             template = active_barangay_id_template()
             db.session.commit()
             issued_date = record.date_issued or (
-                record.created_at.date() if getattr(record, "created_at", None) else datetime.utcnow().date()
+                record.created_at.date() if getattr(record, "created_at", None) else datetime.now(timezone.utc).date()
             )
             log_activity(
                 session.get("username"), "CERTIFICATE ISSUANCE", Model.__tablename__, record.id,
@@ -2087,7 +2094,7 @@ def create_app():
         if month and year and "date_issued" in Model.__table__.columns.keys():
             qry = qry.filter(db.func.strftime("%m",Model.date_issued)==f"{int(month):02d}",db.func.strftime("%Y",Model.date_issued)==year)
         records_orm = qry.order_by(Model.id.asc()).all()
-        today=datetime.utcnow().date()
+        today=datetime.now(timezone.utc).date()
         for r in records_orm:
             apply_record_validity(r, today=today)
         db.session.commit()
@@ -2559,7 +2566,7 @@ def create_app():
             return redirect(url_for("account_settings"))
 
         previous = snapshot_record(user)
-        user.archived_at = datetime.utcnow()
+        user.archived_at = datetime.now(timezone.utc)
         user.archived_by = session.get("username")
         db.session.commit()
 
@@ -2981,7 +2988,7 @@ def create_app():
                 body_value = (request.form.get(body_field) or DEFAULT_CERTIFICATE_CONTENT[key]["body"]).strip()[:8000]
                 setattr(template, title_field, title_value)
                 setattr(template, body_field, body_value)
-            template.updated_at = datetime.utcnow()
+            template.updated_at = datetime.now(timezone.utc)
             db.session.commit()
 
             log_activity(
@@ -3041,7 +3048,7 @@ def create_app():
             allowed_fonts = {"Arial", "Georgia", "Times New Roman", "Verdana", "Tahoma"}
             requested_font = (request.form.get("font_family") or "Arial").strip()
             template.font_family = requested_font if requested_font in allowed_fonts else "Arial"
-            template.updated_at = datetime.utcnow()
+            template.updated_at = datetime.now(timezone.utc)
             db.session.commit()
 
             log_activity(
