@@ -1,6 +1,6 @@
  the defaults are:
-- captain / captain123 (admin)
-- secretary / secretary123 (staff)
+- captain / 123 (admin)
+- secretary / @Compas19 (staff)
 
 py -m venv venv
 .\venv\Scripts\Activate.ps1
